@@ -34,7 +34,7 @@ Then read INSTALL.md inside it and follow the steps.
 Before you change my config files or install other software, tell me what will change and wait for my OK. Stop and wait for me at any step I have to do myself.
 ```
 
-It follows [INSTALL.md](INSTALL.md). This skill installs a hook, so have a look at that file before you paste.
+It follows [INSTALL.md](INSTALL.md) and explains things in your language. This skill installs a hook, so have a look at that file before you paste.
 
 ### Install it yourself
 

@@ -12,8 +12,8 @@ People who want to install it by hand should read the [README](README.md#install
 - `~/.claude/skills/codex-cowork` does not exist:
   `git clone https://github.com/Ning0612/codex-cowork.git ~/.claude/skills/codex-cowork`.
   If access is denied, use the git or `gh` login the user already has. Never ask the user for a token.
-- It already exists: do not overwrite or delete it. If you cloned it just now, go on. If it is an older version of this repo and `git status --short`
-  prints nothing, ask the user, then run `git pull --ff-only`. Otherwise stop and tell the user what you found.
+- It already exists: do not overwrite or delete it. If you cloned it just now, go on. If `git remote get-url origin` there
+  points to this repo and `git status --short` prints nothing, ask the user, run `git pull --ff-only` (being up to date already is fine) and go on. Otherwise stop and tell the user what you found.
 
 ## 2. Check the environment
 
@@ -22,9 +22,9 @@ All of these must hold. On Windows, run everything in Git Bash; if there is no `
 | Needed | How to check |
 |---|---|
 | `bash`, `git`, `jq` | `command -v bash git jq` prints three lines |
-| GNU `timeout` | `command -v timeout || command -v gtimeout`. If it is missing on macOS, `coreutils` is not installed (`brew install coreutils`) |
+| GNU `timeout` | `command -v timeout` or `command -v gtimeout` prints a path. If neither does on macOS, `coreutils` is not installed (`brew install coreutils`) |
 | Codex CLI, logged in | `codex login status`. If not logged in, stop. **USER**: run `codex login` |
-| Python 3.11 or later | `python3 --version`. Homebrew, python.org and system pythons are all fine, as long as it is not from a virtual environment and its path has no spaces |
+| Python 3.11 or later | `python3 --version`. Homebrew, python.org and system pythons are all fine, but not a virtual environment (the installer refuses one) and its path has no spaces |
 
 ## 3. Install the path gate
 
@@ -59,7 +59,8 @@ python3 ~/.claude/skills/codex-cowork/scripts/install_codex_path_gate.py --probe
 
 | Exit code | Meaning |
 |---|---|
-| 0 or 5 | Installed |
+| 0 | Installed |
+| 5 | Installed and working, but the script could not tell whether the gate was changed after approval; it prints why. Normal the first time. Tell the user if it keeps happening |
 | 3 | Not ready, most likely not approved. Go back to step 4. If `/hooks` already shows it as Active, ask the **USER** to run the same script with `--confirm-trust` |
 | Anything else | Stop, report the output, and see [references/troubleshooting.md](references/troubleshooting.md) |
 
