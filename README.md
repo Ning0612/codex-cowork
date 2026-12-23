@@ -18,10 +18,28 @@
 
 ## 安裝
 
+### 讓 Claude Code 幫你裝（建議）
+
+把這段話貼給 Claude Code：
+
+```text
+幫我安裝 codex-cowork 這個 Claude Code skill：https://github.com/Ning0612/codex-cowork
+先看 ~/.claude/skills/codex-cowork 在不在：不在就把 repo clone 到那裡，已經在就不要覆蓋。
+然後讀裡面的 INSTALL.md，照步驟做。
+改我的設定檔或安裝其他軟體之前，先說明會改什麼，等我同意；要我親自做的步驟就停下來等我。
+```
+
+它會照 [INSTALL.md](INSTALL.md) 做。這個 skill 會裝一個 hook，貼之前建議先看過那份檔。
+
+### 自己裝
+
 ```bash
 git clone https://github.com/Ning0612/codex-cowork.git ~/.claude/skills/codex-cowork
 python3 ~/.claude/skills/codex-cowork/scripts/install_codex_path_gate.py
 ```
+
+第一行也可以換成 `npx skills add Ning0612/codex-cowork -g -a claude-code`（[skills CLI](https://github.com/vercel-labs/skills)），
+但它**不會裝閘門**，第二行還是要跑；而且用它重裝會清掉 `reviews/`、`impls/` 裡的紀錄。
 
 用系統的 python 跑，不要用虛擬環境的：安裝器會把這支的路徑記在 `~/.claude/.python-interpreter`，閘門之後固定用它
 （已有可用的紀錄就沿用）。python 與 skill 的路徑都不能含空白。Windows 在 Git Bash 裡跑，沒有 `python3` 就打 `python`。
