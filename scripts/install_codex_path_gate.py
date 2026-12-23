@@ -1170,8 +1170,8 @@ def _run(args, path: str, lock) -> int:
     print("  閘門：%s" % gp)
     print("\n它只在 CODEX_COWORK_PATH_GATE=1 時作用（由 wrapper 設定），")
     print("並需要在 codex 裡核可它——未受信任的 hook 不會執行，且失效是靜默的。")
-    print("驗證：bash %s" % os.path.join(
-        os.path.dirname(os.path.dirname(gp)), "tests", "test_codex_path_gate_e2e.sh"))
+    print("接著開一個新的 codex，用 /hooks 核可「檢查路徑範圍…」，再驗證：")
+    print("  %s %s --probe" % (interpreter(), os.path.abspath(__file__)))
     return 0
 
 

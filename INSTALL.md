@@ -16,22 +16,23 @@
 
 ## 2. 檢查環境
 
-以下都要成立。Windows 一律在 Git Bash 裡跑。
+以下都要成立。Windows 一律在 Git Bash 裡跑；沒有 `python3` 就把後面每一步的 `python3` 都換成 `python`。
 
 | 要有 | 怎麼確認 |
 |---|---|
 | `bash`、`git`、`jq` | `command -v bash git jq` 印出三行 |
 | GNU `timeout` | `command -v timeout || command -v gtimeout`；macOS 沒有就是缺 `coreutils`（`brew install coreutils`） |
-| Codex CLI，已登入 | `codex login status`。沒登入由**使用者做**：自己跑 `codex login` |
-| 系統的 Python 3.11 以上 | `python3 --version`（Windows 沒有 `python3` 就用 `python`）。不能是虛擬環境裡的，路徑不能含空白 |
+| Codex CLI，已登入 | `codex login status`。沒登入就停下來，由**使用者做**：自己跑 `codex login` |
+| Python 3.11 以上 | `python3 --version`。Homebrew、python.org 或系統內建的都可以，只要不是虛擬環境裡的，而且路徑不含空白 |
 
 ## 3. 裝路徑閘門
 
 先告訴使用者接下來會改什麼，他同意才跑：
 
 - 在 `~/.codex/hooks.json`（有設 `CODEX_HOME` 就是那底下的）加一個 hook，擋下 codex 內建工具讀專案外的檔案。
-  原本的 hook 都保留，改之前會自動備份。
+  原本的 hook 都保留；檔案已經存在時會先備份，備份路徑會印出來。
 - 把這支 python 的路徑記到 `~/.claude/.python-interpreter`（已有可用的紀錄就不動）。
+- 之後驗證時會把閘門的指紋記到 `~/.claude/.gate-trust-seen`，用來發現閘門被改過卻沒重新核可。
 
 ```bash
 python3 ~/.claude/skills/codex-cowork/scripts/install_codex_path_gate.py
@@ -62,7 +63,7 @@ python3 ~/.claude/skills/codex-cowork/scripts/install_codex_path_gate.py --probe
 
 ## 6. 回報
 
-告訴使用者：裝在哪裡、改了哪些檔、備份在哪、驗證的離開碼。再提醒三件事：
+告訴使用者：裝在哪裡、改了哪些檔、備份在哪（原本沒有那個檔就沒有備份）、驗證的離開碼。再提醒三件事：
 
 - 之後說「請 codex 審這份 diff」或「交給 codex 寫」就會用到它。沒反應就重開 Claude Code。
 - 送審的內容會傳到 OpenAI，憑證和簽了 NDA 的材料不要送。
