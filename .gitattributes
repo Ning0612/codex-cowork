@@ -1,0 +1,2 @@
+# Windows 的 autocrlf 會把腳本簽出成 CRLF，bash 直接解析失敗
+*.sh text eol=lf

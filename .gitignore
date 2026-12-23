@@ -1,0 +1,5 @@
+# 執行紀錄：含待審的程式碼片段，不進版控
+/reviews/
+/impls/
+__pycache__/
+.DS_Store
