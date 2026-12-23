@@ -1,70 +1,72 @@
-# 安裝 codex-cowork（給 agent 照做）
+# Installing codex-cowork (for agents)
 
-使用者請你安裝這個 skill 時，照順序做。人要自己裝，看 [README.md](README.md#安裝) 就好。
+The user asked you to install this skill. Follow the steps in order, and talk to the user in their own language.
+People who want to install it by hand should read the [README](README.md#install) instead.
 
-- 標「**使用者做**」的步驟你不能代勞：停下來，把要做的事原樣告訴使用者，等他說做完了再繼續。
-- 指令失敗就停下來回報原文，不要換方法繞過。
-- 缺工具時先告訴使用者缺什麼、打算怎麼裝，同意了才裝。
+- You cannot do the steps marked **USER** for them. Stop, tell the user exactly what to do, and continue only after they say it is done.
+- If a command fails, stop and report the original output. Do not work around it.
+- If a tool is missing, say what is missing and how you would install it, and install it only after the user agrees.
 
-## 1. 取得檔案
+## 1. Get the files
 
-- `~/.claude/skills/codex-cowork` 不存在：
-  `git clone https://github.com/Ning0612/codex-cowork.git ~/.claude/skills/codex-cowork`。
-  抓不到（私有 repo）就用使用者現有的 git 或 `gh` 登入，不要向使用者要 token。
-- 已經存在：不要覆蓋或刪掉。你剛剛才 clone 的就往下做；是這個 repo 的舊版而且 `git status --short` 沒有輸出，問過使用者再
-  `git pull --ff-only`；其他情況停下來，把看到的告訴使用者。
+- `~/.claude/skills/codex-cowork` does not exist:
+  `git clone https://github.com/Ning0612/codex-cowork.git ~/.claude/skills/codex-cowork`.
+  If access is denied, use the git or `gh` login the user already has. Never ask the user for a token.
+- It already exists: do not overwrite or delete it. If you cloned it just now, go on. If it is an older version of this repo and `git status --short`
+  prints nothing, ask the user, then run `git pull --ff-only`. Otherwise stop and tell the user what you found.
 
-## 2. 檢查環境
+## 2. Check the environment
 
-以下都要成立。Windows 一律在 Git Bash 裡跑；沒有 `python3` 就把後面每一步的 `python3` 都換成 `python`。
+All of these must hold. On Windows, run everything in Git Bash; if there is no `python3`, use `python` in every later step too.
 
-| 要有 | 怎麼確認 |
+| Needed | How to check |
 |---|---|
-| `bash`、`git`、`jq` | `command -v bash git jq` 印出三行 |
-| GNU `timeout` | `command -v timeout || command -v gtimeout`；macOS 沒有就是缺 `coreutils`（`brew install coreutils`） |
-| Codex CLI，已登入 | `codex login status`。沒登入就停下來，由**使用者做**：自己跑 `codex login` |
-| Python 3.11 以上 | `python3 --version`。Homebrew、python.org 或系統內建的都可以，只要不是虛擬環境裡的，而且路徑不含空白 |
+| `bash`, `git`, `jq` | `command -v bash git jq` prints three lines |
+| GNU `timeout` | `command -v timeout || command -v gtimeout`. If it is missing on macOS, `coreutils` is not installed (`brew install coreutils`) |
+| Codex CLI, logged in | `codex login status`. If not logged in, stop. **USER**: run `codex login` |
+| Python 3.11 or later | `python3 --version`. Homebrew, python.org and system pythons are all fine, as long as it is not from a virtual environment and its path has no spaces |
 
-## 3. 裝路徑閘門
+## 3. Install the path gate
 
-先告訴使用者接下來會改什麼，他同意才跑：
+Tell the user what is about to change, and run this only after they agree:
 
-- 在 `~/.codex/hooks.json`（有設 `CODEX_HOME` 就是那底下的）加一個 hook，擋下 codex 內建工具讀專案外的檔案。
-  原本的 hook 都保留；檔案已經存在時會先備份，備份路徑會印出來。
-- 把這支 python 的路徑記到 `~/.claude/.python-interpreter`（已有可用的紀錄就不動）。
-- 之後驗證時會把閘門的指紋記到 `~/.claude/.gate-trust-seen`，用來發現閘門被改過卻沒重新核可。
+- A hook is added to `~/.codex/hooks.json` (or the one under `CODEX_HOME` if that is set). It stops codex's built-in tools from reading files outside the project.
+  Existing hooks are kept. If the file already exists it is backed up first, and the backup path is printed.
+- The path of this python is recorded in `~/.claude/.python-interpreter` (a working record that already exists is left alone).
+- Later, the check in step 5 stores a fingerprint of the gate in `~/.claude/.gate-trust-seen`, to notice a gate that was changed but not approved again.
 
 ```bash
 python3 ~/.claude/skills/codex-cowork/scripts/install_codex_path_gate.py
 ```
 
-離開碼要是 0。輸出若列出「其他位置變了的 hook」，記下來，下一步一起核可。
+The exit code must be 0. The script prints Chinese. If it lists other hooks whose position changed (「位置變了」), note them: they need approval in the next step too.
 
-## 4. 核可閘門（**使用者做**）
+## 4. Approve the gate (**USER**)
 
-請使用者開一個**新的**互動 `codex`，輸入 `/hooks`，核可「檢查路徑範圍…」那一項，以及上一步列出的其他 hook。
+Ask the user to open a **new** interactive `codex`, type `/hooks`, and approve the entry labelled 「檢查路徑範圍…」 ("checking path scope"),
+plus any other hooks listed in the previous step.
 
-這一步是要讓人親眼看過會執行什麼。不要替使用者操作，不要自己改 codex 的信任設定，不要跑 `--confirm-trust`，
-也不要用 `--dangerously-bypass-hook-trust`。
+The point of this step is that a person sees what will run. Do not operate it for the user, do not edit codex's trust settings yourself,
+do not run `--confirm-trust`, and do not use `--dangerously-bypass-hook-trust`.
 
-## 5. 驗證
+## 5. Verify
 
-使用者說核可完了再跑：
+Run this only after the user says the hook is approved:
 
 ```bash
 python3 ~/.claude/skills/codex-cowork/scripts/install_codex_path_gate.py --probe
 ```
 
-| 離開碼 | 意思 |
+| Exit code | Meaning |
 |---|---|
-| 0 或 5 | 裝好了 |
-| 3 | 還沒就緒，多半是沒核可，回到第 4 步。`/hooks` 明明已經顯示 Active，就請**使用者**自己跑同一支加 `--confirm-trust` |
-| 其他 | 停下來回報輸出，並看 [references/troubleshooting.md](references/troubleshooting.md) |
+| 0 or 5 | Installed |
+| 3 | Not ready, most likely not approved. Go back to step 4. If `/hooks` already shows it as Active, ask the **USER** to run the same script with `--confirm-trust` |
+| Anything else | Stop, report the output, and see [references/troubleshooting.md](references/troubleshooting.md) |
 
-## 6. 回報
+## 6. Report
 
-告訴使用者：裝在哪裡、改了哪些檔、備份在哪（原本沒有那個檔就沒有備份）、驗證的離開碼。再提醒三件事：
+Tell the user where the skill is, which files changed, where the backups are (none if the file did not exist before), and the exit code of the check. Then tell them:
 
-- 之後說「請 codex 審這份 diff」或「交給 codex 寫」就會用到它。沒反應就重開 Claude Code。
-- 送審的內容會傳到 OpenAI，憑證和簽了 NDA 的材料不要送。
-- 移除時先跑安裝器加 `--uninstall` 再刪目錄；反過來做，codex 的所有工具呼叫都會被擋。
+- From now on, "ask codex to review this diff" or "let codex implement this" will use it. If nothing happens, restart Claude Code.
+- What they send for review goes to OpenAI. Credentials and material under NDA must not be sent.
+- To remove the skill, run the installer with `--uninstall` first and delete the directory afterwards. In the other order, codex blocks every tool call.

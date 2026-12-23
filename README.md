@@ -1,89 +1,96 @@
 # codex-cowork
 
-給 Claude Code 用的 skill：把工作交給 [OpenAI Codex CLI](https://github.com/openai/codex) 做，有兩個分開的模式。
+English | [繁體中文](README.zh-TW.md)
 
-| 模式 | 入口 | 能寫哪裡 |
+A Claude Code skill that hands work to the [OpenAI Codex CLI](https://github.com/openai/codex), in two separate modes.
+
+| Mode | Entry point | Where codex can write |
 |---|---|---|
-| 審查（預設） | `scripts/codex_review.sh` | 哪裡都不能 |
-| 實作 | `scripts/codex_implement.sh` | 只有你指定的專案目錄與系統暫存目錄 |
+| Review (default) | `scripts/codex_review.sh` | Nowhere |
+| Implement | `scripts/codex_implement.sh` | Only the project directory you name and the system temp directories |
 
-兩支入口各自寫死自己的模式，沒有參數或環境變數能把審查變成可寫。
+Each entry point has its mode hard-coded. No argument or environment variable can make a review writable.
 
-## 需要什麼
+> The skill instructions, script messages and `maintenance/` notes are written in Traditional Chinese.
+> Claude reads them and answers in your language.
 
-- [Codex CLI](https://github.com/openai/codex)，已登入
-- `bash`、`git`、`jq`
-- GNU `timeout`（macOS：`brew install coreutils`）
-- Python 3.11 以上（路徑閘門用）
+## Requirements
 
-## 安裝
+- [Codex CLI](https://github.com/openai/codex), logged in
+- `bash`, `git`, `jq`
+- GNU `timeout` (macOS: `brew install coreutils`)
+- Python 3.11 or later (for the path gate)
 
-### 讓 Claude Code 幫你裝（建議）
+## Install
 
-把這段話貼給 Claude Code：
+### Let Claude Code install it (recommended)
+
+Paste this into Claude Code:
 
 ```text
-幫我安裝 codex-cowork 這個 Claude Code skill：https://github.com/Ning0612/codex-cowork
-先看 ~/.claude/skills/codex-cowork 在不在：不在就把 repo clone 到那裡，已經在就不要覆蓋。
-然後讀裡面的 INSTALL.md，照步驟做。
-改我的設定檔或安裝其他軟體之前，先說明會改什麼，等我同意；要我親自做的步驟就停下來等我。
+Install the codex-cowork Claude Code skill for me: https://github.com/Ning0612/codex-cowork
+First check whether ~/.claude/skills/codex-cowork exists. If it does not, clone the repo there; if it does, do not overwrite it.
+Then read INSTALL.md inside it and follow the steps.
+Before you change my config files or install other software, tell me what will change and wait for my OK. Stop and wait for me at any step I have to do myself.
 ```
 
-它會照 [INSTALL.md](INSTALL.md) 做。這個 skill 會裝一個 hook，貼之前建議先看過那份檔。
+It follows [INSTALL.md](INSTALL.md). This skill installs a hook, so have a look at that file before you paste.
 
-### 自己裝
+### Install it yourself
 
 ```bash
 git clone https://github.com/Ning0612/codex-cowork.git ~/.claude/skills/codex-cowork
 python3 ~/.claude/skills/codex-cowork/scripts/install_codex_path_gate.py
 ```
 
-第一行也可以換成 `npx skills add Ning0612/codex-cowork -g -a claude-code`（[skills CLI](https://github.com/vercel-labs/skills)），
-但它**不會裝閘門**，第二行還是要跑；而且用它重裝會清掉 `reviews/`、`impls/` 裡的紀錄。
+You can replace the first line with `npx skills add Ning0612/codex-cowork -g -a claude-code` ([skills CLI](https://github.com/vercel-labs/skills)),
+but that **does not install the gate**, so you still need the second line. Reinstalling that way also deletes your records in `reviews/` and `impls/`.
 
-不要用虛擬環境的 python 跑：安裝器會把這支的路徑記在 `~/.claude/.python-interpreter`，閘門之後固定用它
-（已有可用的紀錄就沿用）。python 與 skill 的路徑都不能含空白。Windows 在 Git Bash 裡跑，沒有 `python3` 就打 `python`。
+Do not run the installer with a virtual environment's python: it records the path of the python you use in `~/.claude/.python-interpreter`,
+and the gate keeps using that one (a working record that already exists is kept). Neither the python path nor the skill path may contain spaces.
+On Windows, run everything in Git Bash, and use `python` if there is no `python3`.
 
-接著**由你親自**開一個新的互動 `codex`，輸入 `/hooks`，核可「檢查路徑範圍…」那一項。
-這個閘門會擋下 codex 內建工具讀專案外的檔案。沒核可時，審查只會警告，實作會停在 exit 4。
-搬動 skill 的位置之後要重跑安裝並重新核可。
+Then, **yourself**, open a new interactive `codex`, type `/hooks`, and approve the entry labelled 「檢查路徑範圍…」 ("checking path scope").
+This gate stops codex's built-in tools from reading files outside the project. Until you approve it, reviews only warn, and implement mode stops with exit 4.
+If you move the skill, run the installer and approve the hook again.
 
-移除時先跑安裝器加 `--uninstall`，再刪目錄。**順序不能反**：hook 還在、腳本卻不見了，codex 會擋下所有工具呼叫
-（0.179.0 實測；真的發生時，手動從 `$CODEX_HOME/hooks.json`（沒設 `CODEX_HOME` 就是 `~/.codex/hooks.json`）刪掉 `owner` 是 `claude-codex-path-gate` 的那一項）。
-如果你在它後面又裝了別的 hook，移除後那些 hook 的位置會變，codex 會把它們當成沒核可而略過；
-安裝器會列出是哪幾個，請到 `/hooks` 重新核可。
+To remove the skill, run the installer with `--uninstall` first, then delete the directory. **The order matters**: if the hook is still there but its script is gone,
+codex blocks every tool call (seen with 0.179.0). If that happens, open `$CODEX_HOME/hooks.json` (`~/.codex/hooks.json` if `CODEX_HOME` is not set)
+and delete the entry whose `owner` is `claude-codex-path-gate`.
+Hooks you added after this one change position when it is removed, and codex then treats them as not approved and skips them.
+The installer lists them; approve them again in `/hooks`.
 
-## 使用
+## Usage
 
-裝好後直接跟 Claude Code 說「請 codex 審這份 diff」或「交給 codex 寫」。也可以自己跑：
+After installing, just tell Claude Code "ask codex to review this diff" or "let codex implement this". You can also run it directly:
 
 ```bash
 CODEX_MODEL=luna CODEX_EFFORT=xhigh \
-  bash ~/.claude/skills/codex-cowork/scripts/codex_review.sh '找出這份 diff 的錯誤' /tmp/change.diff
+  bash ~/.claude/skills/codex-cowork/scripts/codex_review.sh 'Find the bugs in this diff' /tmp/change.diff
 ```
 
-參數、模型選用表、怎麼讀結果見 [SKILL.md](SKILL.md)；實作模式見 [references/implement.md](references/implement.md)；
-報錯見 [references/troubleshooting.md](references/troubleshooting.md)。
+For parameters, the model table and how to read results, see [SKILL.md](SKILL.md). For implement mode, see [references/implement.md](references/implement.md).
+For errors, see [references/troubleshooting.md](references/troubleshooting.md).
 
-## 使用前要知道
+## Before you use it
 
-- **內容會送到模型供應商。** 憑證、簽了 NDA 的材料不要送。
-- 審查預設連讀檔工具都關掉，只看你附上的內容；`CODEX_LOCKDOWN=0` 才會讓它自己讀 repo、跑指令，仍然不能改檔。
-- 唯讀與寫入範圍靠 codex 的內部行為，codex 升版後請重跑下面的測試。
-- 每次呼叫的完整輸出留在 `reviews/`、`impls/`（各留最新 20 份），裡面有你的程式碼片段。兩個目錄都不進版控。
-- 2026-12 在 macOS、codex-cli 0.179.0 測過。Windows（Git Bash）的處理都在，但合併成兩個模式之後還沒在 Windows 重測。
+- **Your content is sent to the model provider.** Do not send credentials or material under NDA.
+- By default a review cannot even read files and sees only what you attach. `CODEX_LOCKDOWN=0` lets it read the repo and run commands; it still cannot change files.
+- The read-only and write limits depend on codex internals. Run the tests below again after you upgrade codex.
+- The full output of every call is kept in `reviews/` and `impls/` (the latest 20 each) and contains pieces of your code. Neither directory is under version control.
+- Tested on macOS with codex-cli 0.179.0 in December 2026. Windows (Git Bash) is supported in the code but has not been retested since the two modes were merged.
 
-## 測試
+## Tests
 
 ```bash
-bash tests/test_codex_exec.sh              # 用假的 codex，不花額度
-bash tests/test_codex_lockdown_probe.sh    # 同上
-python3 tests/test_codex_path_gate.py      # 閘門與安裝器
-bash tests/test_mode_isolation_e2e.sh      # 真的呼叫 codex：審查寫不了檔、實作只寫得進專案
+bash tests/test_codex_exec.sh              # uses a fake codex, costs nothing
+bash tests/test_codex_lockdown_probe.sh    # same
+python3 tests/test_codex_path_gate.py      # the gate and its installer
+bash tests/test_mode_isolation_e2e.sh      # calls the real codex: a review cannot write, implement writes only inside the project
 ```
 
-`maintenance/` 是維護紀錄：為什麼這樣設計、踩過哪些坑。使用時不需要看。
+`maintenance/` holds maintenance notes: why it is built this way and which traps were found. You do not need them to use the skill.
 
-## 授權
+## License
 
 [MIT](LICENSE)

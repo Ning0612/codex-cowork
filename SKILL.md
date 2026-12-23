@@ -6,6 +6,8 @@ description: >
   錯誤與效能問題的根因分析、交付前檢查；可以放開工具讓它自己去 repo 找檔、跑探針，但改不了檔。
   實作（可寫檔）：新功能、大型骨架、bug 修復、重構、測試、文件同步；
   只在使用者說「交給 codex 寫」「派 codex 實作」，或呼叫者明確決定外派時用，規格要先定案。
+  Hands work to the Codex CLI. Review (read-only, default): a second opinion on diffs, plans, API design, docs or root causes,
+  e.g. "ask codex to review this". Implement (writes files): only when the user says "let codex implement this" or the caller decides to delegate.
 ---
 
 # Codex Cowork
