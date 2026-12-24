@@ -84,7 +84,7 @@ For errors, see [references/troubleshooting.md](references/troubleshooting.md).
 - The full output of every call is kept in `reviews/` and `impls/` (the latest 20 each) and contains pieces of your code. Neither directory is under version control.
 - It has mostly been used from Claude Code. Other agents should work, but have not been tested one by one.
 - Tested in December 2026 on macOS (codex-cli 0.179.0) and on Windows 11 with Git Bash (codex-cli 0.180.0).
-  On Linux only the offline tests have been run (Ubuntu 24.04); it has not been tried with the real codex.
+  Also tested on Ubuntu 24.04 under WSL2 (codex-cli 0.180.0); other Linux distributions have not been tried.
 
 ## Tests
 

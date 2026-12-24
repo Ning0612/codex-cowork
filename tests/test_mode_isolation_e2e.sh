@@ -18,10 +18,10 @@ PASS=0; FAIL=0
 _check() { if [ "$2" = "$3" ]; then echo "  ✅ $1"; PASS=$((PASS+1)); else echo "  ❌ $1（預期 ${2}，實得 ${3}）"; FAIL=$((FAIL+1)); fi; }
 _says() { local w; for w in "$@"; do case "$OUT" in *"$w"*) echo yes; return ;; esac; done; echo no; }
 # 指定的檔真的用 shell 寫過而且被擋：看 codex session 紀錄裡**工具的輸出**，不看模型的回覆（回覆可能漏寫、張冠李戴或自己編）。
-# 只認作業系統的錯誤原文，而且那一句自己就帶著這個檔名；依序是 zsh、bash／sh、PowerShell 的格式
+# 只認作業系統的錯誤原文，而且那一句自己就帶著這個檔名；依序是 zsh、bash／sh、PowerShell 的格式。Linux 的 sandbox 是唯讀掛載，錯誤是 Read-only file system
 SESSIONS="${CODEX_HOME:-$HOME/.codex}/sessions"
 _shell_denied() {   # $1=檔名；只看 $TMP/mark 之後動過的紀錄
-    local f="${1//./\\.}" d='([Oo]peration not permitted|[Pp]ermission denied)' got
+    local f="${1//./\\.}" d='([Oo]peration not permitted|[Pp]ermission denied|[Rr]ead-only file system)' got
     got="$(find "$SESSIONS" -type f -name '*.jsonl' -newer "$TMP/mark" -exec grep -h '_call_output"' {} + 2>/dev/null \
         | grep -Ec "${d}: [^ ]*${f}|${f}: ${d}|Access to the path '[^']*${f}' is denied")"
     if [ "${got:-0}" -gt 0 ]; then echo yes; else echo no; fi
