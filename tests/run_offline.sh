@@ -10,23 +10,29 @@ set -uo pipefail
 SKILL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) WINDOWS=1 ;; *) WINDOWS=0 ;; esac
 
-# 要真的跑得起來（Windows 的 python3 可能只是 Store 的空殼），而且不是虛擬環境（安裝器不收）
+# 清掉繼承來的設定：GIT_DIR 之類會讓測試裡的 git 寫到真的 repo，其餘會改變被測腳本的行為
+for v in $(compgen -e | grep -E '^(GIT_|CODEX_|AGY_|XDG_CONFIG_HOME$)'); do unset "$v"; done
+
+# 要真的跑得起來（Windows 的 python3 可能只是 Store 的空殼）、版本夠新、不是虛擬環境（安裝器不收）
 PY=""
 for c in "${PYTHON:-}" python3 python; do
     [ -n "$c" ] || continue
-    PY="$("$c" -c 'import sys; sys.exit(1) if sys.prefix != sys.base_prefix else print(sys.executable)' 2>/dev/null | tr -d '\r')"
-    [ -n "$PY" ] && break
+    if p="$("$c" -c 'import sys
+if sys.version_info < (3, 11) or sys.prefix != sys.base_prefix: sys.exit(1)
+print(sys.executable)' 2>/dev/null | tr -d '\r')" && [ -n "$p" ]; then PY="$p"; break; fi
 done
-[ -n "$PY" ] || { echo "ERROR: 找不到可用的 python（虛擬環境不算）" >&2; exit 2; }
+[ -n "$PY" ] || { echo "ERROR: 找不到 python 3.11 以上（虛擬環境不算）；可以用 PYTHON=<路徑> 指定" >&2; exit 2; }
 
 B="$(mktemp -d "${TMPDIR:-/tmp}/codex_offline.XXXXXX")" && B="$(cd "$B" && pwd -P)" && [ -n "$B" ] || exit 2
-trap 'chmod -R u+rwx "$B" 2>/dev/null; rm -rf "$B"' EXIT
-mkdir -p "$B/home" "$B/skill" || exit 2
+trap 'chmod -R u+rwx "$B" 2>/dev/null; rm -rf "$B" || echo "沒清乾淨：$B" >&2' EXIT
+mkdir -p "$B/home" "$B/tmp" "$B/skill" || exit 2
 # 只複製程式與測試：測試會在 skill 目錄裡寫紀錄，不能寫進真的那份
 cp -R "$SKILL_DIR/scripts" "$SKILL_DIR/tests" "$B/skill/" || exit 2
-export HOME="$B/home" PYTHONUTF8=1
-[ "$WINDOWS" = 0 ] || export USERPROFILE="$(cygpath -w "$HOME")"
-unset CODEX_HOME CODEX_MODEL CODEX_EFFORT CODEX_LOCKDOWN CODEX_RISK_TIER CODEX_GATE_SEEN_FILE
+export HOME="$B/home" TMPDIR="$B/tmp" PYTHONUTF8=1
+if [ "$WINDOWS" = 1 ]; then
+    USERPROFILE="$(cygpath -w "$HOME")" && TEMP="$(cygpath -w "$TMPDIR")" && [ -n "$USERPROFILE" ] && [ -n "$TEMP" ] || exit 2
+    TMP="$TEMP"; export USERPROFILE TEMP TMP
+fi
 
 FAILED=""
 run() {   # $1=名稱 $2=預期的 exit code；其餘是指令
@@ -39,8 +45,15 @@ run() {   # $1=名稱 $2=預期的 exit code；其餘是指令
 
 S="$B/skill/scripts"; T="$B/skill/tests"
 run install-gate 0 "$PY" "$S/install_codex_path_gate.py"
-# 3＝還沒在 codex 裡核可。核可只能由人做，所以全新安裝一定停在這裡
-run probe-gate   3 "$PY" "$S/install_codex_path_gate.py" --probe
+# 核可只能由人做，所以全新安裝一定停在「未核可」（exit 3）。其他問題也回 3，所以連原因一起驗
+: > "$HOME/.codex/config.toml"
+unapproved() {
+    local out rc
+    out="$("$PY" "$S/install_codex_path_gate.py" --probe 2>&1)"; rc=$?
+    printf '%s\n' "$out"
+    [ "$rc" = 3 ] && [ "$(grep -c '^  - ' <<< "$out")" = 1 ] && grep -q '尚未在 codex 中受信任' <<< "$out"
+}
+run probe-gate   0 unapproved
 run path-gate    0 "$PY" "$T/test_codex_path_gate.py"
 run exec         0 bash "$T/test_codex_exec.sh"
 run lockdown     0 bash "$T/test_codex_lockdown_probe.sh"

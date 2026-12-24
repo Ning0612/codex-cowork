@@ -90,6 +90,7 @@ For errors, see [references/troubleshooting.md](references/troubleshooting.md).
 
 ```bash
 bash tests/run_offline.sh                  # everything that needs no login: costs nothing, does not touch your settings
+                                           # (cases a platform cannot set up, such as symlinks in Git Bash, are skipped and say so)
 bash tests/test_mode_isolation_e2e.sh      # calls the real codex: a review cannot write, implement writes only inside the project
 ```
 

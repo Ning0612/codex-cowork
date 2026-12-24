@@ -84,6 +84,7 @@ CODEX_MODEL=luna CODEX_EFFORT=xhigh \
 
 ```bash
 bash tests/run_offline.sh                  # 不用登入的全部跑完：不花額度、不碰你的設定
+                                           # （平台造不出條件的案例會講明略過，例如 Git Bash 的 symlink）
 bash tests/test_mode_isolation_e2e.sh      # 真的呼叫 codex：審查寫不了檔、實作只寫得進專案
 ```
 
