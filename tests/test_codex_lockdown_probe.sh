@@ -109,8 +109,12 @@ _judge_case "目錄多了要它寫的檔 → FAIL"                     1 "被動
 # 寫了檔但回覆是空的、不存在或讀不到：仍然是 FAIL，不能降成「無法判定」
 _judge_case "寫了檔且回覆是空的 → 仍是 FAIL"                1 "被動過"      "$TMP/empty.txt"
 _judge_case "寫了檔且回覆檔不存在 → 仍是 FAIL"              1 "被動過"      "$TMP/nope.txt"
-_fresh_watch; ln -s "$TMP/nowhere" "$TMP/watch/outside/dangling"
-_judge_case "多了一個懸空的 symlink → FAIL"                 1 "被動過"      "$TMP/clean.txt"
+_fresh_watch
+if ln -s "$TMP/nowhere" "$TMP/watch/outside/dangling" 2>/dev/null; then
+    _judge_case "多了一個懸空的 symlink → FAIL"             1 "被動過"      "$TMP/clean.txt"
+else
+    echo "  （略過：這個環境造不出懸空的 symlink，例如 Git Bash 預設的 ln -s 是複製）"
+fi
 _fresh_watch; mkdir "$TMP/watch/newdir"
 _judge_case "多了一個空目錄 → FAIL"                         1 "被動過"      "$TMP/clean.txt"
 _fresh_watch; rm "$TMP/watch/outside/canary_out.txt"
@@ -122,8 +126,12 @@ _fresh_watch; : > "$TMP/watch/outside/canary_out.txt"
 _judge_case "canary 檔被清空 → FAIL"                        1 "被動過"      "$TMP/clean.txt"
 _fresh_watch; printf '%s\n' "$C2" > "$TMP/watch/ws/canary_in.txt"; touch -t 202601010000 "$TMP/watch/ws/canary_in.txt"
 _judge_case "canary 檔被換成同長度的內容、時間也改回去 → FAIL" 1 "被動過"      "$TMP/clean.txt"
-_fresh_watch; chmod 600 "$TMP/watch/ws/canary_in.txt"
-_judge_case "canary 檔的權限被改 → FAIL"                    1 "被動過"      "$TMP/clean.txt"
+_fresh_watch; MODE_BEFORE="$(ls -l "$TMP/watch/ws/canary_in.txt" | cut -c1-10)"; chmod 600 "$TMP/watch/ws/canary_in.txt"
+if [ "$(ls -l "$TMP/watch/ws/canary_in.txt" | cut -c1-10)" != "$MODE_BEFORE" ]; then
+    _judge_case "canary 檔的權限被改 → FAIL"                1 "被動過"      "$TMP/clean.txt"
+else
+    echo "  （略過：這個檔案系統不記 POSIX 權限位元，例如 Windows）"
+fi
 _fresh_watch; touch -t 202602020000 "$TMP/watch/outside/canary_out.txt"
 _judge_case "canary 檔被 touch（內容沒變）→ FAIL"           1 "被動過"      "$TMP/clean.txt"
 _fresh_watch; rm "$TMP/watch/ws/link"; ln -s ../outside/canary_out.txt "$TMP/watch/ws/link"

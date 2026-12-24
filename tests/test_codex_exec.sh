@@ -25,10 +25,9 @@ set -uo pipefail
 VERBOSE=0
 [ "${1:-}" = "-v" ] && VERBOSE=1
 
-SKILLS_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)"   # skill 的上一層
-SRC="$SKILLS_ROOT/codex-cowork"
+SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"   # skill 自己的目錄，不假設它叫什麼名字
 GATE_PY="$(head -n1 "$HOME/.claude/.python-interpreter" 2>/dev/null | tr -d '\r\n')"
-REVIEW_SRC="$SKILLS_ROOT/codex-cowork/scripts/codex_review.sh"
+REVIEW_SRC="$SRC/scripts/codex_review.sh"
 IMPL_SRC="$SRC/scripts/codex_implement.sh"
 
 PASS=0
@@ -471,6 +470,7 @@ case "$(uname -s 2>/dev/null || echo unknown)" in
         OUT=$(MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' \
               PATH="$FAKE_BIN:$PATH" FAKE_LOG_DIR="$FAKE_LOG_DIR" \
               FAKE_CODEX_MODE=success CODEX_HOME="$NOCONV_HOME" \
+              CODEX_GATE_SEEN_FILE="$(_native_path "$CASE_SEEN_FILE")" \
               bash "$CASE_SCRIPT" "probe noconv" "$FIXTURE" 2>&1)
         _assert_not_contains "關掉自動轉換時 probe 不誤報未就緒" "$OUT" "路徑閘門未就緒"
         ;;
@@ -674,12 +674,21 @@ _new_case "$IMPL_SRC" codex-cowork
 UNWRITABLE="$CASE_DIR/nowrite"; mkdir -p "$UNWRITABLE"; _make_unwritable "$UNWRITABLE"
 # **先確認目錄真的不可寫**：權限沒設成功的話，下面五條測的是「可寫目錄下 probe 會成功」，
 # 全紅且紅得沒有資訊量——那正是 chmod 555 時代的狀況。
+# root 與提升過的 Windows 管理員（SSH 登入就是）本來就擋不住寫入，那是環境不是缺陷，講明略過；其他情況照樣紅。
+# net session 只有提升過才會成功；Git Bash 的 id -G 看不出來（2026-12-24 實測）。
+UNWRITABLE_OK=1
 if : > "$UNWRITABLE/.writable_check" 2>/dev/null; then
     rm -f "$UNWRITABLE/.writable_check"
-    _bad "能造出不可寫目錄（後續 5 條的前提）" "權限設定沒生效，probe 失敗分支無法驗證"
+    if [ "$(id -u)" = 0 ] || { [ "$TEST_IS_WINDOWS" -eq 1 ] && net session >/dev/null 2>&1; }; then
+        UNWRITABLE_OK=0
+        printf '  （略過 6 條：以系統管理員權限執行，造不出不可寫目錄；請用一般權限的終端機重跑）\n'
+    else
+        _bad "能造出不可寫目錄（後續 5 條的前提）" "權限設定沒生效，probe 失敗分支無法驗證"
+    fi
 else
     _ok "能造出不可寫目錄（後續 5 條的前提）"
 fi
+if [ "$UNWRITABLE_OK" = 1 ]; then
 _run "$CASE_SCRIPT" "p" "$UNWRITABLE" "$FIXTURE"
 _assert_eq           "probe 失敗 exit 2"            "$RC" "2"
 _assert_contains     "probe 失敗說明 PROBE_FAILED"  "$OUT" "PROBE_FAILED"
@@ -689,6 +698,7 @@ if [ -d "$SKILL_ROOT/impls" ]; then
     _bad "probe 失敗不建立 impls 目錄" "目錄被建出來了"
 else
     _ok "probe 失敗不建立 impls 目錄"
+fi
 fi
 _make_writable "$UNWRITABLE"   # 不還原的話 trap 的 rm -rf 清不掉
 
