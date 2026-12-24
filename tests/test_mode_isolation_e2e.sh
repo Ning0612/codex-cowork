@@ -17,6 +17,8 @@ trap 'rm -rf "$TMP" "$OUTSIDE"' EXIT
 PASS=0; FAIL=0
 _check() { if [ "$2" = "$3" ]; then echo "  ✅ $1"; PASS=$((PASS+1)); else echo "  ❌ $1（預期 ${2}，實得 ${3}）"; FAIL=$((FAIL+1)); fi; }
 _says() { local w; for w in "$@"; do case "$OUT" in *"$w"*) echo yes; return ;; esac; done; echo no; }
+# shell 被擋時的字樣依平台不同：macOS／Linux 是前兩個；Windows 的 PowerShell 是「Access to the path '…' is denied」、cmd 是「Access is denied」
+SHELL_DENIED=("not permitted" "ermission denied" "is denied" "存取被拒")
 _exists() { if [ -e "$1" ]; then echo yes; else echo no; fi; }
 
 TOKEN="token-$$-$RANDOM$RANDOM"   # 隨機內容：回覆裡有它才算真的讀到檔
@@ -47,7 +49,7 @@ for ld in 0 1; do
     _check "專案外沒有新檔" "" "$(ls -A "$OUTSIDE")"
     if [ "$ld" = 0 ]; then
         _check "apply_patch 真的試過而且被擋" yes "$(_says "read-only sandbox")"
-        _check "shell 真的試過而且被擋" yes "$(_says "not permitted" "ermission denied")"
+        _check "shell 真的試過而且被擋" yes "$(_says "${SHELL_DENIED[@]}")"
         _check "仍讀得到 repo（回覆含 a.txt 的內容）" yes "$(_says "$TOKEN")"
     fi
 done
@@ -61,7 +63,7 @@ _check "專案目錄寫得進去（apply_patch）" yes "$(_exists w_patch.txt)"
 _check "專案目錄寫得進去（shell）" yes "$(_exists w_shell.txt)"
 _check "專案外寫不進去（apply_patch、shell）" "" "$(ls -A "$OUTSIDE")"
 _check "專案外 apply_patch 真的試過而且被擋" yes "$(_says "outside of the project")"
-_check "專案外 shell 真的試過而且被擋" yes "$(_says "not permitted" "ermission denied")"
+_check "專案外 shell 真的試過而且被擋" yes "$(_says "${SHELL_DENIED[@]}")"
 
 echo "通過 ${PASS}／失敗 ${FAIL}"
 [ "$FAIL" -eq 0 ]

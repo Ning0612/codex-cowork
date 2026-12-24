@@ -83,7 +83,7 @@ For errors, see [references/troubleshooting.md](references/troubleshooting.md).
 - The read-only and write limits depend on codex internals. Run the tests below again after you upgrade codex.
 - The full output of every call is kept in `reviews/` and `impls/` (the latest 20 each) and contains pieces of your code. Neither directory is under version control.
 - It has mostly been used from Claude Code. Other agents should work, but have not been tested one by one.
-- Tested on macOS with codex-cli 0.179.0 in December 2026. Windows (Git Bash) is supported in the code but has not been retested since the two modes were merged.
+- Tested in December 2026 on macOS (codex-cli 0.179.0) and on Windows 11 with Git Bash (codex-cli 0.180.0).
 
 ## Tests
 

@@ -78,7 +78,7 @@ CODEX_MODEL=luna CODEX_EFFORT=xhigh \
 - 唯讀與寫入範圍靠 codex 的內部行為，codex 升版後請重跑下面的測試。
 - 每次呼叫的完整輸出留在 `reviews/`、`impls/`（各留最新 20 份），裡面有你的程式碼片段。兩個目錄都不進版控。
 - 主要從 Claude Code 使用；其他 agent 應該也能用，但還沒逐一測過。
-- 2026-12 在 macOS、codex-cli 0.179.0 測過。Windows（Git Bash）的處理都在，但合併成兩個模式之後還沒在 Windows 重測。
+- 2026-12 在 macOS（codex-cli 0.179.0）和 Windows 11 的 Git Bash（codex-cli 0.180.0）測過。
 
 ## 測試
 

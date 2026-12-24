@@ -118,3 +118,11 @@
 - 沒裝 MSI 版時退回 Windows PowerShell 5.1，implement 寫出的檔帶 UTF-8 BOM；裝了之後無 BOM 但為 CRLF
   （兩者皆 2026-09-24 實測 .py 產出；要給 bash 用的檔記得檢查換行）
 - 已驗證於：2026-09-24，codex-cli 0.156.1；裝 MSI 後 sandbox 內回報 pwsh 7.6.6 Core、`C:\Program Files\PowerShell\7\pwsh.exe`
+
+### 從 SSH 登入 Windows 跑：sandbox 內的指令以 `-1073741502` 結束、實作模式寫不進檔（2026-12-24）
+- 症狀：審查開 `CODEX_LOCKDOWN=0` 時 shell 指令全部以 `-1073741502`（0xC0000142，程式啟動時初始化失敗）結束；
+  實作模式的 `apply_patch` 回 `Failed to write file`。預設 lockdown 的審查不用工具，不受影響
+- 根因：SSH 登入的 session 沒有桌面，推測 codex 的 Windows sandbox 在那裡啟動不了子程序（沒追到 codex 原始碼）。
+  跟系統管理員權限無關：同一台從桌面的系統管理員終端機跑就正常
+- 正確方式：要工具的審查與實作模式，從 Windows 桌面的終端機跑；SSH 只跑離線測試、閘門 `--probe` 與 lockdown 審查
+- 已驗證於：2026-12-24，Windows 11、codex-cli 0.180.0，`tests/test_mode_isolation_e2e.sh` 兩種登入方式對照
