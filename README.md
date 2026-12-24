@@ -84,15 +84,16 @@ For errors, see [references/troubleshooting.md](references/troubleshooting.md).
 - The full output of every call is kept in `reviews/` and `impls/` (the latest 20 each) and contains pieces of your code. Neither directory is under version control.
 - It has mostly been used from Claude Code. Other agents should work, but have not been tested one by one.
 - Tested in December 2026 on macOS (codex-cli 0.179.0) and on Windows 11 with Git Bash (codex-cli 0.180.0).
+  On Linux only the offline tests have been run (Ubuntu 24.04); it has not been tried with the real codex.
 
 ## Tests
 
 ```bash
-bash tests/test_codex_exec.sh              # uses a fake codex, costs nothing
-bash tests/test_codex_lockdown_probe.sh    # same
-python3 tests/test_codex_path_gate.py      # the gate and its installer
+bash tests/run_offline.sh                  # everything that needs no login: costs nothing, does not touch your settings
 bash tests/test_mode_isolation_e2e.sh      # calls the real codex: a review cannot write, implement writes only inside the project
 ```
+
+GitHub Actions runs `run_offline.sh` on Linux, macOS and Windows for every push to `main` and every pull request.
 
 `maintenance/` holds maintenance notes: why it is built this way and which traps were found. You do not need them to use the skill.
 

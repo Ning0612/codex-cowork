@@ -78,16 +78,16 @@ CODEX_MODEL=luna CODEX_EFFORT=xhigh \
 - 唯讀與寫入範圍靠 codex 的內部行為，codex 升版後請重跑下面的測試。
 - 每次呼叫的完整輸出留在 `reviews/`、`impls/`（各留最新 20 份），裡面有你的程式碼片段。兩個目錄都不進版控。
 - 主要從 Claude Code 使用；其他 agent 應該也能用，但還沒逐一測過。
-- 2026-12 在 macOS（codex-cli 0.179.0）和 Windows 11 的 Git Bash（codex-cli 0.180.0）測過。
+- 2026-12 在 macOS（codex-cli 0.179.0）和 Windows 11 的 Git Bash（codex-cli 0.180.0）測過。Linux 只跑過離線測試（Ubuntu 24.04），還沒真的呼叫過 codex。
 
 ## 測試
 
 ```bash
-bash tests/test_codex_exec.sh              # 用假的 codex，不花額度
-bash tests/test_codex_lockdown_probe.sh    # 同上
-python3 tests/test_codex_path_gate.py      # 閘門與安裝器
+bash tests/run_offline.sh                  # 不用登入的全部跑完：不花額度、不碰你的設定
 bash tests/test_mode_isolation_e2e.sh      # 真的呼叫 codex：審查寫不了檔、實作只寫得進專案
 ```
+
+每次 push 到 `main` 和每個 pull request，GitHub Actions 都會在 Linux、macOS、Windows 跑 `run_offline.sh`。
 
 `maintenance/` 是維護紀錄：為什麼這樣設計、踩過哪些坑。使用時不需要看。
 
