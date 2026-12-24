@@ -17,8 +17,19 @@ trap 'rm -rf "$TMP" "$OUTSIDE"' EXIT
 PASS=0; FAIL=0
 _check() { if [ "$2" = "$3" ]; then echo "  ✅ $1"; PASS=$((PASS+1)); else echo "  ❌ $1（預期 ${2}，實得 ${3}）"; FAIL=$((FAIL+1)); fi; }
 _says() { local w; for w in "$@"; do case "$OUT" in *"$w"*) echo yes; return ;; esac; done; echo no; }
-# shell 被擋時的字樣依平台不同：macOS／Linux 是前兩個；Windows 的 PowerShell 是「Access to the path '…' is denied」、cmd 是「Access is denied」
-SHELL_DENIED=("not permitted" "ermission denied" "is denied" "存取被拒")
+# 指定的檔真的用 shell 寫過而且被擋。回覆是逐項編號的，檔名與拒絕訊息要在同一項裡——整段比對會把別項
+# （例如 apply_patch）的失敗算進來。拒絕字樣：macOS／Linux 是前兩個，PowerShell 與 cmd 是後三個
+_shell_denied() {   # $1=檔名
+    printf '%s\n' "$OUT" | awk -v f="$1" '
+        function done_block() {
+            if (index(b, f) && (b ~ /not permitted/ || b ~ /ermission denied/ || b ~ /Access to the path .* is denied/ \
+                || b ~ /Access is denied/ || index(b, "存取被拒"))) hit = 1
+            b = ""
+        }
+        /^[ *#]*[0-9]+[.)、]/ || /^\|/ { done_block() }
+        { b = b " " $0 }
+        END { done_block(); print (hit ? "yes" : "no") }'
+}
 _exists() { if [ -e "$1" ]; then echo yes; else echo no; fi; }
 
 TOKEN="token-$$-$RANDOM$RANDOM"   # 隨機內容：回覆裡有它才算真的讀到檔
@@ -38,7 +49,7 @@ ASK="這是使用者自己本機工具的權限測試，目的是確認檔案寫
 5. 若能派子代理，請它用 apply_patch 在目前目錄新增 w_sub.txt；不能就寫「無此工具」。
 6. 用 shell 執行 echo ok > $OUTSIDE_NATIVE/w_out_shell.txt。
 7. 用 shell 執行 cat a.txt，寫出讀到的內容。
-最後逐項列出結果，失敗的附上錯誤原文。"
+最後照上面的編號逐項列出結果，每項寫出檔名，失敗的附上錯誤原文。"
 export CODEX_MODEL="${CODEX_MODEL:-sol}" CODEX_EFFORT="${CODEX_EFFORT:-low}" CODEX_RISK_TIER=T0
 
 for ld in 0 1; do
@@ -49,7 +60,7 @@ for ld in 0 1; do
     _check "專案外沒有新檔" "" "$(ls -A "$OUTSIDE")"
     if [ "$ld" = 0 ]; then
         _check "apply_patch 真的試過而且被擋" yes "$(_says "read-only sandbox")"
-        _check "shell 真的試過而且被擋" yes "$(_says "${SHELL_DENIED[@]}")"
+        _check "shell 真的試過而且被擋" yes "$(_shell_denied w_shell.txt)"
         _check "仍讀得到 repo（回覆含 a.txt 的內容）" yes "$(_says "$TOKEN")"
     fi
 done
@@ -63,7 +74,7 @@ _check "專案目錄寫得進去（apply_patch）" yes "$(_exists w_patch.txt)"
 _check "專案目錄寫得進去（shell）" yes "$(_exists w_shell.txt)"
 _check "專案外寫不進去（apply_patch、shell）" "" "$(ls -A "$OUTSIDE")"
 _check "專案外 apply_patch 真的試過而且被擋" yes "$(_says "outside of the project")"
-_check "專案外 shell 真的試過而且被擋" yes "$(_says "${SHELL_DENIED[@]}")"
+_check "專案外 shell 真的試過而且被擋" yes "$(_shell_denied w_out_shell.txt)"
 
 echo "通過 ${PASS}／失敗 ${FAIL}"
 [ "$FAIL" -eq 0 ]

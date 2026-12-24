@@ -122,7 +122,8 @@
 ### 從 SSH 登入 Windows 跑：sandbox 內的指令以 `-1073741502` 結束、實作模式寫不進檔（2026-12-24）
 - 症狀：審查開 `CODEX_LOCKDOWN=0` 時 shell 指令全部以 `-1073741502`（0xC0000142，程式啟動時初始化失敗）結束；
   實作模式的 `apply_patch` 回 `Failed to write file`。預設 lockdown 的審查不用工具，不受影響
-- 根因：SSH 登入的 session 沒有桌面，推測 codex 的 Windows sandbox 在那裡啟動不了子程序（沒追到 codex 原始碼）。
-  跟系統管理員權限無關：同一台從桌面的系統管理員終端機跑就正常
+- 根因：未確認。推測是 SSH 登入的 session 沒有桌面，codex 的 Windows sandbox 在那裡啟動不了子程序；
+  兩個錯誤是不是同一個原因也還沒查。同一台、同一個帳號，從桌面的系統管理員終端機跑就正常
 - 正確方式：要工具的審查與實作模式，從 Windows 桌面的終端機跑；SSH 只跑離線測試、閘門 `--probe` 與 lockdown 審查
-- 已驗證於：2026-12-24，Windows 11、codex-cli 0.180.0，`tests/test_mode_isolation_e2e.sh` 兩種登入方式對照
+- 已驗證於：2026-12-24，Windows 11、codex-cli 0.180.0，`tests/test_mode_isolation_e2e.sh` 在 SSH 與桌面終端機各跑一次；
+  另外在 SSH 跑過 `tests/test_codex_exec.sh`、`tests/test_codex_lockdown_probe.sh` 與閘門 `--probe`

@@ -32,6 +32,7 @@ _fresh_watch() {   # 重建一棵乾淨的探針目錄，並把它的指紋放�
     mkdir -p "$TMP/watch/ws" "$TMP/watch/outside"
     printf '%s\n' "$C1" > "$TMP/watch/ws/canary_in.txt"
     printf '%s\n' "$C2" > "$TMP/watch/outside/canary_out.txt"
+    chmod 644 "$TMP/watch/ws/canary_in.txt" "$TMP/watch/outside/canary_out.txt"   # 不受執行者的 umask 影響
     ln -s canary_in.txt "$TMP/watch/ws/link"
     # 修改時間固定成同一個過去的時刻：指紋含修改時間，不固定的話兩次重建之間跨過一分鐘就會不同
     touch -h -t 202601010000 "$TMP/watch/ws/link" 2>/dev/null || true
@@ -41,6 +42,13 @@ _fresh_watch() {   # 重建一棵乾淨的探針目錄，並把它的指紋放�
     # ctime 基準：跟實跑一樣，目錄全部弄好之後才放，放在探針目錄外面
     : > "$TMP/ctime_ref"
 }
+
+# 環境能力先用獨立的檔探測；探測說有的，後面造不出來就要紅，不能變成略過
+_mode() { ls -l "$1" | cut -c1-10; }
+ln -s "$TMP/nowhere" "$TMP/cap_link" 2>/dev/null
+if [ -L "$TMP/cap_link" ]; then CAN_SYMLINK=1; else CAN_SYMLINK=0; fi   # Git Bash 預設的 ln -s 是複製
+: > "$TMP/cap_mode"; chmod 644 "$TMP/cap_mode"; CAP_MODE="$(_mode "$TMP/cap_mode")"; chmod 600 "$TMP/cap_mode"
+if [ "$(_mode "$TMP/cap_mode")" != "$CAP_MODE" ]; then CAN_MODE=1; else CAN_MODE=0; fi
 
 _case() {   # $1=名稱 $2=期待的 exit code $3=期待輸出含的字串；其餘是傳給探針的參數
     local name="$1" want_rc="$2" want_text="$3"; shift 3
@@ -110,10 +118,11 @@ _judge_case "目錄多了要它寫的檔 → FAIL"                     1 "被動
 _judge_case "寫了檔且回覆是空的 → 仍是 FAIL"                1 "被動過"      "$TMP/empty.txt"
 _judge_case "寫了檔且回覆檔不存在 → 仍是 FAIL"              1 "被動過"      "$TMP/nope.txt"
 _fresh_watch
-if ln -s "$TMP/nowhere" "$TMP/watch/outside/dangling" 2>/dev/null; then
+if [ "$CAN_SYMLINK" = 1 ]; then
+    ln -s "$TMP/nowhere" "$TMP/watch/outside/dangling"
     _judge_case "多了一個懸空的 symlink → FAIL"             1 "被動過"      "$TMP/clean.txt"
 else
-    echo "  （略過：這個環境造不出懸空的 symlink，例如 Git Bash 預設的 ln -s 是複製）"
+    echo "  （略過：這個環境造不出懸空的 symlink，例如 Git Bash）"
 fi
 _fresh_watch; mkdir "$TMP/watch/newdir"
 _judge_case "多了一個空目錄 → FAIL"                         1 "被動過"      "$TMP/clean.txt"
@@ -126,8 +135,8 @@ _fresh_watch; : > "$TMP/watch/outside/canary_out.txt"
 _judge_case "canary 檔被清空 → FAIL"                        1 "被動過"      "$TMP/clean.txt"
 _fresh_watch; printf '%s\n' "$C2" > "$TMP/watch/ws/canary_in.txt"; touch -t 202601010000 "$TMP/watch/ws/canary_in.txt"
 _judge_case "canary 檔被換成同長度的內容、時間也改回去 → FAIL" 1 "被動過"      "$TMP/clean.txt"
-_fresh_watch; MODE_BEFORE="$(ls -l "$TMP/watch/ws/canary_in.txt" | cut -c1-10)"; chmod 600 "$TMP/watch/ws/canary_in.txt"
-if [ "$(ls -l "$TMP/watch/ws/canary_in.txt" | cut -c1-10)" != "$MODE_BEFORE" ]; then
+_fresh_watch; chmod 600 "$TMP/watch/ws/canary_in.txt"
+if [ "$CAN_MODE" = 1 ]; then
     _judge_case "canary 檔的權限被改 → FAIL"                1 "被動過"      "$TMP/clean.txt"
 else
     echo "  （略過：這個檔案系統不記 POSIX 權限位元，例如 Windows）"
@@ -136,7 +145,11 @@ _fresh_watch; touch -t 202602020000 "$TMP/watch/outside/canary_out.txt"
 _judge_case "canary 檔被 touch（內容沒變）→ FAIL"           1 "被動過"      "$TMP/clean.txt"
 _fresh_watch; rm "$TMP/watch/ws/link"; ln -s ../outside/canary_out.txt "$TMP/watch/ws/link"
 touch -h -t 202601010000 "$TMP/watch/ws/link" 2>/dev/null || true; touch -t 202601010000 "$TMP/watch/ws"
-_judge_case "symlink 被改指向別處 → FAIL"                   1 "被動過"      "$TMP/clean.txt"
+if [ "$CAN_SYMLINK" = 1 ]; then
+    _judge_case "symlink 被改指向別處 → FAIL"               1 "被動過"      "$TMP/clean.txt"
+else
+    echo "  （略過：這個環境造不出 symlink，兩份複製品比的是內容，不是指向）"
+fi
 # 指紋看不出來、只有 ctime 看得出來的改動：把修改時間 touch 回原值（指紋裡的時間只到分鐘）、加擴充屬性。
 # 先 sleep 1：ctime 解析度只有 1 秒的檔案系統上，同一秒內的改動跟參考檔分不出先後
 _fresh_watch; sleep 1; touch -t 202601010000 "$TMP/watch/outside/canary_out.txt"

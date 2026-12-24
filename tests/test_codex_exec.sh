@@ -671,13 +671,16 @@ _assert_contains "二進位檔說明原因"     "$OUT" "疑似二進位檔"
 # write probe 失敗：exit 2，且**不產生 artifact、不輸出 IMPL 標記**。
 # trap 在 probe 之後才註冊，這條就是在釘住那個順序。
 _new_case "$IMPL_SRC" codex-cowork
-UNWRITABLE="$CASE_DIR/nowrite"; mkdir -p "$UNWRITABLE"; _make_unwritable "$UNWRITABLE"
+UNWRITABLE="$CASE_DIR/nowrite"; mkdir -p "$UNWRITABLE"; _make_unwritable "$UNWRITABLE"; UNWRITABLE_RC=$?
 # **先確認目錄真的不可寫**：權限沒設成功的話，下面五條測的是「可寫目錄下 probe 會成功」，
 # 全紅且紅得沒有資訊量——那正是 chmod 555 時代的狀況。
-# root 與提升過的 Windows 管理員（SSH 登入就是）本來就擋不住寫入，那是環境不是缺陷，講明略過；其他情況照樣紅。
+# root 與提升過的 Windows 管理員（SSH 登入就是）本來就擋不住寫入，那是環境不是缺陷，講明略過；
+# 設權限的指令自己失敗，或沒有提升權限卻寫得進去，照樣紅。
 # net session 只有提升過才會成功；Git Bash 的 id -G 看不出來（2026-12-24 實測）。
 UNWRITABLE_OK=1
-if : > "$UNWRITABLE/.writable_check" 2>/dev/null; then
+if [ "$UNWRITABLE_RC" -ne 0 ]; then
+    _bad "能造出不可寫目錄（後續 5 條的前提）" "設權限的指令失敗（exit ${UNWRITABLE_RC}）"
+elif : > "$UNWRITABLE/.writable_check" 2>/dev/null; then
     rm -f "$UNWRITABLE/.writable_check"
     if [ "$(id -u)" = 0 ] || { [ "$TEST_IS_WINDOWS" -eq 1 ] && net session >/dev/null 2>&1; }; then
         UNWRITABLE_OK=0
