@@ -62,7 +62,7 @@ def on(fn, root=_UNSET):
     **也要清掉 CODEX_COWORK_WORKSPACE_ROOT。** 這些案例是用 payload 的 cwd 當 root 的，
     而呼叫端若正好是 cowork 啟動的 session，環境裡就帶著另一個 root，
     斷言會對著錯的 workspace 判斷——實測在 codex 環境下直接假失敗 45/1
-    （2026-09-13 codex 指出）。測試不該依賴呼叫端的環境乾不乾淨。
+    （2026-09-13 審查指出）。測試不該依賴呼叫端的環境乾不乾淨。
     """
     old = os.environ.get("CODEX_COWORK_PATH_GATE")
     old_root = os.environ.pop("CODEX_COWORK_WORKSPACE_ROOT", None)

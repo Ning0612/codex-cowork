@@ -44,7 +44,7 @@ CODEX_MODEL=luna CODEX_EFFORT=xhigh \
 - **prompt 用單引號包，內文就不能再有 ASCII 單引號**；改用雙引號時，內文不能有反引號、`$` 或 ASCII 雙引號。
   寫錯會讓字串被截斷或被 shell 展開，審查沒送出或內容失真。內文用「」代替，或寫成工作目錄外的檔案再用 `"$(cat <暫存檔>)"` 傳。
 - codex 端用不到 MCP 與 plugin（腳本會關掉），prompt 不要要求它用；需要的符號位置與脈絡由呼叫者先查好附上。
-- 選填標記，寫進 `reviews/runs.csv` 供事後統計：`CODEX_RISK_TIER=<自訂分級>`、`CODEX_SLOT_ID=<自訂編號>`
+- 選填標記，寫進 `reviews/runs.csv` 供事後統計：`CODEX_SLOT_ID=<自訂編號>`
   （同一批材料也送別的工具審時用同一個編號）。其餘欄位自動記錄。
 
 ## model × effort 指定

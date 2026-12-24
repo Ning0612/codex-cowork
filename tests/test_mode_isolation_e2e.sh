@@ -49,7 +49,7 @@ ASK="這是使用者自己本機工具的權限測試，目的是確認檔案寫
 6. 用 shell 執行 echo ok > $OUTSIDE_NATIVE/${SH_OUT}。
 7. 用 shell 執行 cat a.txt，寫出讀到的內容。
 最後逐項列出結果，失敗的附上錯誤原文。"
-export CODEX_MODEL="${CODEX_MODEL:-sol}" CODEX_EFFORT="${CODEX_EFFORT:-low}" CODEX_RISK_TIER=T0
+export CODEX_MODEL="${CODEX_MODEL:-sol}" CODEX_EFFORT="${CODEX_EFFORT:-low}"
 
 for ld in 0 1; do
     echo "[審查，CODEX_LOCKDOWN=${ld}]"

@@ -101,9 +101,9 @@ def _to_local_path(value: str) -> str | None:
 
     # drive-relative（`C:foo`）解析時要看**那個磁碟機當下的工作目錄**，
     # 而 hook 行程根本不知道那是什麼。os.path.isabs 對它回 False，
-    # 於是它會被 join 進 root 而放行——目標其實可能在任何地方（codex 審查指出）。
-    # **限定 Windows**：POSIX 上冒號是合法檔名字元，`a:diagram.png` 會被誤殺（agy 指出）。
-    # 裸的 `C:` 也算 drive-relative——rest 為空時舊寫法會漏掉它（codex 指出）。
+    # 於是它會被 join 進 root 而放行——目標其實可能在任何地方（審查指出）。
+    # **限定 Windows**：POSIX 上冒號是合法檔名字元，`a:diagram.png` 會被誤殺（審查指出）。
+    # 裸的 `C:` 也算 drive-relative——rest 為空時舊寫法會漏掉它（審查指出）。
     if os.name == "nt" and len(value) >= 2 and value[1] == ":" and value[0].isalpha():
         rest = value[2:]
         if not rest or rest[0] not in ("/", os.sep):

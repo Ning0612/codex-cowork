@@ -57,7 +57,7 @@ INSTALLER="$SKILL_DIR/scripts/install_codex_path_gate.py"
 if ! CODEX_HOME="$(_native "$CHOME")" "$PY" "$(_native "$INSTALLER")" > "$TMP/install.log" 2>&1; then
     echo "ERROR: 安裝器在隔離的 CODEX_HOME 底下失敗" >&2
     # 安裝器拒絕安裝時的理由（路徑含空白、8.3 取不到、直譯器失效）都在這裡，
-    # 丟進 /dev/null 的話只會看到一句無法排查的失敗（2026-09-13 agy 指出）。
+    # 丟進 /dev/null 的話只會看到一句無法排查的失敗（2026-09-13 審查指出）。
     tail -10 "$TMP/install.log" >&2
     exit 1
 fi
@@ -109,7 +109,7 @@ INSIDE_NATIVE="$(_native "$WS/inside.png")"
 RC=0
 # **每組各自一個輸出檔。** 共用一個的話，某一組的重導向若失敗（Windows 上前一個
 # 行程還握著 handle 就會 Permission denied），下一組會讀到上一組殘留的輸出而偽陽性
-# ——第三組讀到第二組的輸出時，「沒有被擋」剛好成立（2026-09-13 agy 指出）。
+# ——第三組讀到第二組的輸出時，「沒有被擋」剛好成立（2026-09-13 審查指出）。
 OUT_FILE="$TMP/codex_out_1.txt"
 # $1 = 要問的圖片路徑（原生形式），其餘參數是環境前綴。
 # CODEX_HOME 轉原生形式、並明確傳 CODEX_COWORK_WORKSPACE_ROOT——

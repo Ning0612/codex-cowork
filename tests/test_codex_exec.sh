@@ -44,7 +44,7 @@ FAILED_NAMES=""
 # 原本寫成 `TMP_ROOT="$(cd "$(mktemp -d ...)" && pwd -P)"` 是一個災難級的陷阱：
 # `cd ""` 在 POSIX 下**成功**且原地不動（實測 exit 0），所以 mktemp 一旦失敗，
 # 整個運算式就回傳**目前工作目錄**——也就是 repo 根——然後 EXIT trap 會 rm -rf 掉它。
-# 2026-09-10 的 Round 2 審查在受限環境實際觸發過這條路徑，靠 sandbox 才沒有真的刪掉。
+# 2026-09-10 在受限環境實際觸發過這條路徑，靠 sandbox 才沒有真的刪掉。
 TMP_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/codex_exec_test.XXXXXX")" || {
     echo "ERROR: mktemp 失敗，無法建立測試用暫存目錄" >&2; exit 1; }
 if [ -z "$TMP_ROOT" ] || [ ! -d "$TMP_ROOT" ]; then
@@ -549,17 +549,17 @@ _assert_contains "空輸出時明講原因"     "$OUT" "wrote no output"
 
 # ---------- 3b. 執行紀錄 runs.csv ----------
 # 每次真的呼叫到 codex 都要留一列，而且四種結局要分得出來——這份紀錄取代的是手動回寫，
-# 漏記或把失敗記成成功，統計就沒有意義。欄位順序是介面，改了要連 maintenance.md 一起改。
+# 漏記或把失敗記成成功，統計就沒有意義。欄位順序是介面，改了舊檔會被封存。
 
 _section "3b. 執行紀錄 runs.csv"
 
-RUNS_HEADER='timestamp,mode,model,effort,lockdown,codex_version,payload_bytes,duration_s,outcome,exit_code,risk_tier,slot_id,artifact'
+RUNS_HEADER='timestamp,mode,model,effort,lockdown,codex_version,payload_bytes,duration_s,outcome,exit_code,slot_id,artifact'
 # 取第 N 筆資料列（不含表頭）的第 K 欄
 _run_field() { sed -n "$(( $2 + 1 ))p" "$1" 2>/dev/null | cut -d, -f"$3"; }
 
 _new_case "$REVIEW_SRC" codex-cowork
 RUNS="$SKILL_ROOT/reviews/runs.csv"
-FAKE_CODEX_MODE=success CODEX_MODEL=gpt-6-luna CODEX_EFFORT=low CODEX_RISK_TIER=T2 CODEX_SLOT_ID='a,b"c' \
+FAKE_CODEX_MODE=success CODEX_MODEL=gpt-6-luna CODEX_EFFORT=low CODEX_SLOT_ID='a,b"c' \
     _run "$CASE_SCRIPT" "p" "$FIXTURE"
 _assert_eq "成功時 exit 0（紀錄不影響結果）"  "$RC" "0"
 _assert_eq "第一次寫入帶表頭"              "$(sed -n 1p "$RUNS" 2>/dev/null)" "$RUNS_HEADER"
@@ -571,10 +571,9 @@ _assert_eq "成功：審查預設 lockdown=1"      "$(_run_field "$RUNS" 1 5)" "
 _assert_eq "成功：codex 版本"              "$(_run_field "$RUNS" 1 6)" "9.9.9"
 _assert_eq "成功：outcome"                 "$(_run_field "$RUNS" 1 9)" "success"
 _assert_eq "成功：exit_code"               "$(_run_field "$RUNS" 1 10)" "0"
-_assert_eq "成功：risk_tier"               "$(_run_field "$RUNS" 1 11)" "T2"
-_assert_eq "slot_id 的逗號與引號被拿掉（不破壞欄位數）" "$(_run_field "$RUNS" 1 12)" "abc"
+_assert_eq "slot_id 的逗號與引號被拿掉（不破壞欄位數）" "$(_run_field "$RUNS" 1 11)" "abc"
 RF=$(printf '%s\n' "$OUT" | sed -n 's/^review_file: //p')
-_assert_eq "artifact 欄是 review_file 的檔名" "$(_run_field "$RUNS" 1 13)" "$(basename "$RF")"
+_assert_eq "artifact 欄是 review_file 的檔名" "$(_run_field "$RUNS" 1 12)" "$(basename "$RF")"
 case "$(_run_field "$RUNS" 1 7)" in ''|*[!0-9]*) _bad "payload_bytes 是數字" "$(_run_field "$RUNS" 1 7)" ;; *) _ok "payload_bytes 是數字" ;; esac
 case "$(_run_field "$RUNS" 1 8)" in ''|*[!0-9]*) _bad "duration_s 是數字" "$(_run_field "$RUNS" 1 8)" ;; *) _ok "duration_s 是數字" ;; esac
 
@@ -592,7 +591,7 @@ _assert_eq "失敗那次明確關掉 lockdown=0"    "$(_run_field "$RUNS" 2 5)" 
 _assert_eq "沒指定 model 時記 config"       "$(_run_field "$RUNS" 2 3),$(_run_field "$RUNS" 2 4)" "config,config"
 _assert_eq "逾時：outcome,exit_code"       "$(_run_field "$RUNS" 3 9),$(_run_field "$RUNS" 3 10)" "timeout,124"
 _assert_eq "空輸出：outcome,exit_code"     "$(_run_field "$RUNS" 4 9),$(_run_field "$RUNS" 4 10)" "empty,1"
-_assert_eq "每列都是 13 欄"                "$(awk -F, 'NF != 13' "$RUNS" 2>/dev/null | wc -l | tr -d ' ')" "0"
+_assert_eq "每列都是 12 欄"                "$(awk -F, 'NF != 12' "$RUNS" 2>/dev/null | wc -l | tr -d ' ')" "0"
 
 # 被 SIGTERM 中止：留一列 terminated，exit_code 留空（trap 裡的 $? 不是 signal 的碼，記 0 會誤導統計）
 _new_case "$REVIEW_SRC" codex-cowork
@@ -611,7 +610,22 @@ HANG_PID=$(cat "$FAKE_LOG_DIR/hang.pid" 2>/dev/null)
 [ -n "$HANG_PID" ] && kill "$HANG_PID" 2>/dev/null
 _assert_eq "中止：核心以 143 結束"           "$TERM_RC" "143"
 _assert_eq "中止：outcome,exit_code"        "$(_run_field "$RUNS" 1 9),$(_run_field "$RUNS" 1 10)" "terminated,"
-_assert_eq "中止：仍是 13 欄"               "$(awk -F, 'NF != 13' "$RUNS" 2>/dev/null | wc -l | tr -d ' ')" "0"
+_assert_eq "中止：仍是 12 欄"               "$(awk -F, 'NF != 12' "$RUNS" 2>/dev/null | wc -l | tr -d ' ')" "0"
+
+# 舊欄位的 runs.csv：整份改名封存、內容不動，新檔用現行表頭；再跑一次不會重複封存
+_new_case "$REVIEW_SRC" codex-cowork
+RUNS="$SKILL_ROOT/reviews/runs.csv"
+mkdir -p "$SKILL_ROOT/reviews"
+printf 'timestamp,mode,old_col\nold-row,review,x\n' > "$RUNS"
+cp "$RUNS" "$CASE_DIR/runs.before"
+FAKE_CODEX_MODE=success _run "$CASE_SCRIPT" "p" "$FIXTURE"
+_assert_eq "舊格式：審查照常 exit 0"          "$RC" "0"
+_assert_eq "舊格式：新檔用現行表頭"            "$(sed -n 1p "$RUNS")" "$RUNS_HEADER"
+_assert_eq "舊格式：新檔只有這次一列"          "$(wc -l < "$RUNS" | tr -d ' ')" "2"
+FAKE_CODEX_MODE=success _run "$CASE_SCRIPT" "p" "$FIXTURE"
+_assert_eq "舊格式：第二次接著寫同一份"        "$(wc -l < "$RUNS" | tr -d ' ')" "3"
+_assert_eq "舊格式：只封存一份"                "$(ls "$SKILL_ROOT/reviews" | grep -c '^runs\.old-format\.')" "1"
+if cmp -s "$CASE_DIR/runs.before" "$SKILL_ROOT"/reviews/runs.old-format.*.csv; then _ok "舊格式：封存內容與原檔相同"; else _bad "舊格式：封存內容與原檔相同" "內容不同或找不到封存檔"; fi
 
 # 紀錄寫不進去（runs.csv 是個目錄）時，審查照常完成、exit code 與輸出都不變
 _new_case "$REVIEW_SRC" codex-cowork

@@ -122,7 +122,7 @@ def _no_space(path: str) -> str:
     Windows 的 8.3 短檔名是唯一的繞法；非 Windows 或取不到時原樣返回，由呼叫端處理。
     """
     # **任何空白都算**，不只 ASCII 空格：codex 以空白切分，而 str.split() 的「空白」
-    # 含 tab、換行與 NBSP 等 Unicode 空白（codex 審查指出）。
+    # 含 tab、換行與 NBSP 等 Unicode 空白（審查指出）。
     if os.name != "nt" or len(path.split()) <= 1:
         return path
     try:
@@ -791,7 +791,7 @@ def probe(path: str, data: dict, pre: list, found: list) -> int:
         expected = hook_entry()
     except SystemExit as exc:
         # 保留全部行數：那幾行正是「該怎麼修」的指引，只取第 0 行等於把排查步驟丟掉
-        # （2026-09-13 agy 指出）。
+        # （2026-09-13 審查指出）。
         problems.append(str(exc))
         expected = None
 
@@ -807,7 +807,7 @@ def probe(path: str, data: dict, pre: list, found: list) -> int:
             # commandWindows 之類的平台專屬欄位也要看：不論 codex 實際偏好哪一個，
             # 「註冊內容與本腳本會產生的逐欄一致」這條契約就該涵蓋它——
             # 只比對 command 的話，commandWindows 被改成 no-op 時 probe 仍是綠的
-            # （2026-09-13 codex 指出）。
+            # （2026-09-13 審查指出）。
             extra = set(hook) - set(expected) - {"owner", "statusMessage"}
             if extra:
                 problems.append("hook 有預期外的欄位：%s（可能被竄改，或 codex 會優先採用它）"
@@ -818,7 +818,7 @@ def probe(path: str, data: dict, pre: list, found: list) -> int:
                                     % (key, expected.get(key), hook.get(key)))
         registered_cmd = hook.get("command")
         # timeout 也要逐欄比對：codex 依這個值殺 hook，probe 卻自己決定等多久的話，
-        # 「註冊值被改小到會逾時」這種竄改永遠不會被 probe 看見（codex 審查指出）。
+        # 「註冊值被改小到會逾時」這種竄改永遠不會被 probe 看見（審查指出）。
         if expected is not None and hook.get("timeout") != expected.get("timeout"):
             problems.append("hook 的 timeout 與預期不符：預期 %r，實得 %r"
                             % (expected.get("timeout"), hook.get("timeout")))
@@ -850,7 +850,7 @@ def probe(path: str, data: dict, pre: list, found: list) -> int:
             # 拿不到 codex 的 parser，所以改成把歧義本身擋掉：本安裝器產生的 command
             # 不含引號、不含空白、不含 shell metacharacter，在這個前提下任何合理的
             # 切法都得到同樣結果。前提不成立就講明白，不要假裝這裡驗過了
-            # （2026-09-14 sol 審查指出 probe 只是重複了同一個假設）。
+            # （2026-09-14 審查指出 probe 只是重複了同一個假設）。
             ambiguous = [c for c in ('"', "'", "`", "$", "%", "&", "|", "<", ">", ";")
                          if c in registered_cmd]
             if ambiguous:
@@ -1033,7 +1033,7 @@ def _run(args, path: str, lock) -> int:
         print("閘門腳本：%s（%s）" % (gp, "存在" if os.path.isfile(gp) else "**缺失**"))
         # **「有註冊」不等於「裝得起來」。** 只看 hooks.json 有沒有 owner 的話，
         # 路徑含空白、8.3 取不到、直譯器失效這些情況全都會回報「已安裝」，
-        # 而那條設定其實根本無法執行（2026-09-13 agy 指出）。
+        # 而那條設定其實根本無法執行（2026-09-13 審查指出）。
         try:
             entry = hook_entry()
             if found and entry.get("command") != _registered_command(pre, found):
@@ -1051,7 +1051,7 @@ def _run(args, path: str, lock) -> int:
             hooks_list = item.get("hooks")
             if not isinstance(hooks_list, list):
                 # hooks 不是陣列（例如 null）時，健康檢查不該只剩 traceback
-                # ——那會讓「設定壞掉」看起來像「工具壞掉」（2026-09-13 codex 指出）。
+                # ——那會讓「設定壞掉」看起來像「工具壞掉」（2026-09-13 審查指出）。
                 others.append("%s/**hooks 不是陣列，設定已損壞**" % item.get("matcher"))
                 continue
             for hook in hooks_list:
@@ -1112,11 +1112,11 @@ def _run(args, path: str, lock) -> int:
         # 早期版本在原地 pop 一個、又照 `found` 的原索引去 pop 其餘重複項，
         # 同一 entry 內有重複時會刪到鄰居 hook 或直接 IndexError；
         # 「原 entry 空了就清掉」那段還寫在 matcher 不等於 .* 的分支裡卻要求等於，
-        # 永遠不會執行（2026-09-13 agy 指出）。不做索引手術就沒有這兩個問題。
+        # 永遠不會執行（2026-09-13 審查指出）。不做索引手術就沒有這兩個問題。
         #
         # matcher 不對時**搬家**而不是改寫那個 entry：直接把 entry 的 matcher 改成 `.*`
         # 會把同 entry 的第三方 hook 一起擴大到匹配所有工具，而且是在
-        # `--dangerously-bypass-hook-trust` 之下（2026-09-13 codex 指出）。
+        # `--dangerously-bypass-hook-trust` 之下（2026-09-13 審查指出）。
         relocated_from = None
         for idx in range(len(pre) - 1, -1, -1):
             item = pre[idx]

@@ -140,7 +140,7 @@ esac
 # features list 仍顯示 true。兩者都還在 code mode 關閉的保護內。
 # **在 v0.163.0 已測的設定裡找不到安全的「lockdown＋網路搜尋」組合**（同日探針）：網路搜尋也走 code mode，
 # 只改 web_search="live" 仍被擋；保留其他禁用、只開 code mode 時搜尋可用，但 apply_patch 在唯讀沙盒下
-# 寫出了本機檔，code mode 執行環境能否讀檔也排除不了，所以不做。需要網路資料時由 Claude 查好、內嵌進 prompt。
+# 寫出了本機檔，code mode 執行環境能否讀檔也排除不了，所以不做。需要網路資料時由呼叫者查好、內嵌進 prompt。
 # hooks 也關掉：codex 自己設定的 hook 是獨立的指令執行路徑，不受模型工具開關影響。
 # 代價：codex 不能自己去 repo 找檔、不能跑探針實測，只能審內嵌的內容。
 # **擋不到的兩件事**（2026-09-24 審查指出，屬 codex 啟動流程本身）：codex 仍會載入它自己的
@@ -235,7 +235,7 @@ fi
 CODEX_PLATFORM_ARGS=()
 # IS_WINDOWS_SHELL 同時供下面的 workspace root 轉換使用：平台判斷做一次就好，
 # 而且**不能用「PATH 上有沒有 cygpath」代替**——非 Windows 上若剛好有同名工具，
-# POSIX root 會被轉成 Windows 形式而讓閘門誤擋（2026-09-12 codex 審查指出）。
+# POSIX root 會被轉成 Windows 形式而讓閘門誤擋（2026-09-12 審查指出）。
 IS_WINDOWS_SHELL=0
 case "$(uname -s 2>/dev/null || echo unknown)" in
     MINGW*|MSYS*|CYGWIN*|Windows_NT)
@@ -382,7 +382,7 @@ _probe_path_gate
 # 根因史：非 C: 磁碟孤兒 SID 反覆 4 輪（2026-07-12）。
 #
 # **這一段必須跑在 trap 註冊之前。** probe 失敗的既有契約是「exit 2 且完全不產生 artifact」，
-# 呼叫端據此區分「環境問題」與「codex 有產出但有問題」——前者可退回 Claude 直做，
+# 呼叫端據此區分「環境問題」與「codex 有產出但有問題」——前者可改由呼叫者自己寫，
 # 後者要停下來回報。trap 若先註冊，probe 失敗就會噴出 IMPL 標記與空的 impl_file:，
 # 那個區分就沒了。
 PROJECT_DIR=""
@@ -567,7 +567,7 @@ MODEL_ALIAS_NOTE=""    # 有用家族名時記下「sol → gpt-6.2-sol」，印
 # 的照原樣傳，不做任何解析。
 # 起因：每次換代都要手動改好幾份文件的版本號（6 → 6.1 → 6.2），而 codex 本身沒有不帶版本的別名
 # （2026-11-18 v0.167.2 實測 `-m gpt-sol` 直接被拒）。
-# 為什麼不直接讀 ~/.codex/models_cache.json（Round 1 審查後改，2026-11-18）：那份快取由同機所有版本的
+# 為什麼不直接讀 ~/.codex/models_cache.json（2026-11-18 改）：那份快取由同機所有版本的
 # codex 共用（見 maintenance/model-selection.md），升版後到下一次 exec 之前仍是舊版
 # 寫的，要比對版本就會讓「升版後的第一次呼叫」與 lockdown 探針必定失敗；讀兩次之間還可能被別版改寫。
 # `codex debug models` 由執行檔自己刷新並輸出它認得的目錄，一次讀完、不碰檔案路徑（Windows 的 jq
@@ -578,7 +578,7 @@ MODEL_ALIAS_NOTE=""    # 有用家族名時記下「sol → gpt-6.2-sol」，印
 #     不退回 config 預設——呼叫端明確要了 sol，拿到 luna 的結果比失敗更糟。
 #   - 30 秒逾時：刷新目錄要連網，網路卡住時不能讓審查無限等。
 #   - 已知的取捨：`debug models` 會沿用仍有效的快取、刷新失敗時也可能照樣輸出既有目錄
-#     （Round 2 審查查證 v0.167.2 原始碼），所以新模型剛發布時可能暫時解析到前一版。那仍是這支執行檔
+#     （已查證 v0.167.2 原始碼），所以新模型剛發布時可能暫時解析到前一版。那仍是這支執行檔
 #     認得的模型，不會送出它不支援的名稱；要立刻用新版就寫完整名稱。
 _resolve_codex_model() {
     local family="$1" catalog slug
@@ -587,7 +587,7 @@ _resolve_codex_model() {
         return 1
     fi
     # PATH 用與最後 exec 相同的 CODEX_EXEC_PATH（Windows 拿掉 WindowsApps 的那份），
-    # 否則查目錄與實際執行可能是兩個不同的 codex 執行檔（Round 2 審查指出）。
+    # 否則查目錄與實際執行可能是兩個不同的 codex 執行檔。
     if ! catalog=$(PATH="$CODEX_EXEC_PATH" $TIMEOUT_BIN 30 codex debug models 2>/dev/null) \
             || ! printf '%s' "$catalog" | jq -e '(.models | type) == "array"' >/dev/null 2>&1; then
         echo "ERROR: CODEX_MODEL=${family} 是家族名，但 \`codex debug models\` 取不到有效的模型目錄（codex v${RUN_CODEX_VERSION:-未知}）；可改寫完整名稱（gpt-<版本>-${family}）" >&2
@@ -637,8 +637,10 @@ STDERR_FILE="$ARTIFACT_DIR/.stderr_$$"
 # 三個刻意的邊界：
 #   - trap 註冊前就結束的呼叫（參數錯誤、probe 失敗）不會有紀錄——那些沒有真的呼叫 codex。
 #   - 寫不進去就算了，絕不影響 exit code 與輸出：這是統計用的紀錄，不是審查結果的一部分。
-#   - CODEX_RISK_TIER／CODEX_SLOT_ID 是選填的標記，沒給就留空，不因此拒絕執行。
+#   - CODEX_SLOT_ID 是選填的標記，沒給就留空，不因此拒絕執行。
+# 表頭與現行欄位不同的舊檔先改名封存再開新檔，否則新舊列的欄位會錯位。
 RUN_LOG="$ARTIFACT_DIR/runs.csv"
+RUN_LOG_HEADER='timestamp,mode,model,effort,lockdown,codex_version,payload_bytes,duration_s,outcome,exit_code,slot_id,artifact'
 RUN_START=$(date +%s 2>/dev/null) || RUN_START=0
 RUN_OUTCOME="terminated"
 RUN_CODEX_VERSION=""
@@ -646,21 +648,28 @@ RUN_CODEX_VERSION=""
 _csv_field() { printf '%s' "${1:-}" | tr -d ',"\r\n' | cut -c1-80; }
 
 _log_run() {
-    local rc="${1:-}" now dur
+    local rc="${1:-}" now dur first=""
     now=$(date +%s 2>/dev/null) || now="$RUN_START"
     dur=$(( now - RUN_START ))
+    if [ -f "$RUN_LOG" ] && [ -s "$RUN_LOG" ]; then
+        IFS= read -r first 2>/dev/null < "$RUN_LOG" || true
+        if [ "$first" != "$RUN_LOG_HEADER" ]; then
+            # 封存失敗就不寫這一筆：寧可少一列，也不要把不同欄位的列混進同一個檔。
+            mv "$RUN_LOG" "$ARTIFACT_DIR/runs.old-format.$(date +%Y%m%d_%H%M%S)_$$.csv" 2>/dev/null || return 0
+        fi
+    fi
     # 重導的順序是刻意的：`2>/dev/null` 要寫在 `>>` 前面。反過來的話，runs.csv 開不了
     # （例如被建成目錄）時 shell 的錯誤訊息會在 stderr 被丟掉之前就印出來（bash 3.2 與 5 都實測過）。
     # 兩個 wrapper 同時對空檔初始化可能各寫一次表頭；那一列以 `timestamp,` 開頭，統計時濾掉即可，
     # 不為此加鎖。
     {
-        [ -s "$RUN_LOG" ] || printf 'timestamp,mode,model,effort,lockdown,codex_version,payload_bytes,duration_s,outcome,exit_code,risk_tier,slot_id,artifact\n'
-        printf '%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s\n' \
+        [ -s "$RUN_LOG" ] || printf '%s\n' "$RUN_LOG_HEADER"
+        printf '%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s\n' \
             "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$MODE" \
             "$(_csv_field "${MODEL_RESOLVED:-config}")" "$(_csv_field "${CODEX_EFFORT:-config}")" \
             "$LOCKDOWN_VALUE" "$(_csv_field "$RUN_CODEX_VERSION")" "${PAYLOAD_BYTES:-}" \
             "$dur" "$RUN_OUTCOME" "$rc" \
-            "$(_csv_field "${CODEX_RISK_TIER:-}")" "$(_csv_field "${CODEX_SLOT_ID:-}")" \
+            "$(_csv_field "${CODEX_SLOT_ID:-}")" \
             "$(basename "$ARTIFACT_FILE")"
     } 2>/dev/null >> "$RUN_LOG" || true
 }
@@ -711,7 +720,7 @@ _check_and_update_codex
 RUN_CODEX_VERSION=$(codex --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1) || RUN_CODEX_VERSION=""
 # 家族名要用「這一版 codex」的模型目錄解析，所以排在版本檢查（可能自動更新）之後。
 # 先拿掉 \r 與空白：Windows 上從 CRLF 檔或父行程帶進來的值常有尾端 \r，留著的話家族名比對失敗，
-# `sol\r` 會被當成完整名稱原樣送出（Round 2 審查指出）。模型名稱本身不含空白。
+# `sol\r` 會被當成完整名稱原樣送出。模型名稱本身不含空白。
 if [ -n "${CODEX_MODEL:-}" ]; then
     CODEX_MODEL=$(printf '%s' "$CODEX_MODEL" | tr -d '\r[:space:]')
 fi
