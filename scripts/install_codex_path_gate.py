@@ -191,7 +191,7 @@ class _HooksLock:
 
     為什麼原子寫入還不夠：`_write_atomic` 只保證「不會留下半個檔案」。
     兩個行程各讀一份快照、各改各的，後寫者會把前者的變更整個蓋掉——
-    檔案本身完好，內容卻少了一個 hook，而雙方都回報成功（codex 2026-09-13 指出）。
+    檔案本身完好，內容卻少了一個 hook，而雙方都回報成功（2026-09-13 審查指出）。
 
     用 O_CREAT|O_EXCL 建鎖檔：那是檔案系統層級的原子操作，不需要額外依賴。
     鎖檔裡寫 pid 與時間，**逾齡視為死鎖並接管**——不這樣做的話，
@@ -688,7 +688,7 @@ def _trust_report(hooks_path: str, found: list) -> tuple:
 
     **問題要回傳出去，不能只印。** 早期版本只 print，probe 照樣 exit 0，
     於是「本次 hook 不會執行」被自動化當成成功——這正是本檔一路在修的那個形狀
-    （2026-09-14 審查判為 ERROR）。
+    （2026-09-14 審查指出）。
 
     驗得到：信任項目在不在、有沒有 trusted_hash、有沒有被 enabled = false 停用。
     驗不到：trusted_hash 是否仍**相符**——雜湊輸入無法重現（試過 command、
@@ -878,7 +878,7 @@ def probe(path: str, data: dict, pre: list, found: list) -> int:
 
     # **信任檢查要在判讀之前。** 未受信任的 hook 不會執行，那就是「未就緒」——
     # 放到判讀之後的話，訊息印了但 exit code 仍是 0，自動化看到的是成功
-    # （2026-09-14 審查判為 ERROR；而我第一次修它時正是把它放在判讀之後）。
+    # （2026-09-14 審查指出；第一次修它時正是把它放在判讀之後）。
     trust_msgs, trust_problems, trust_degraded = _trust_report(path, found)
     for line in trust_msgs:
         print(line)

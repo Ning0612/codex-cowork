@@ -321,7 +321,7 @@ _to_native() {
 _gate_not_ready() {
     # 單一出口：不論是「probe 說未就緒」「probe 自己壞了」還是「根本跑不了 probe」，
     # 都走這裡。早期版本在前兩種情況直接 return 0，於是依模式中止的分支形同不存在
-    # （2026-09-14 審查判為 ERROR——同一個「檢查做了但不影響結果」的形狀）。
+    # （2026-09-14 審查指出——同一個「檢查做了但不影響結果」的形狀）。
     echo "[GATE] ⚠️  **本次執行沒有路徑閘門保護**：$1"
     echo "[GATE]     安裝：${2:-python3} ${3:-<installer>}"
     echo "[GATE]     信任：到互動的 codex 用 /hooks 核可（改過 hook 內容就要重新核可）"
@@ -382,8 +382,8 @@ _probe_path_gate
 # 根因史：非 C: 磁碟孤兒 SID 反覆 4 輪（2026-07-12）。
 #
 # **這一段必須跑在 trap 註冊之前。** probe 失敗的既有契約是「exit 2 且完全不產生 artifact」，
-# 呼叫端據此區分「環境問題」與「codex 有產出但有問題」——前者可改由呼叫者自己寫，
-# 後者要停下來回報。trap 若先註冊，probe 失敗就會噴出 IMPL 標記與空的 impl_file:，
+# 呼叫端據此區分「環境問題」與「codex 有產出但有問題」——前者 codex 還沒跑，
+# 後者可能已經寫了檔。trap 若先註冊，probe 失敗就會噴出 IMPL 標記與空的 impl_file:，
 # 那個區分就沒了。
 PROJECT_DIR=""
 if [ "$MODE" = "implement" ]; then
@@ -648,14 +648,17 @@ RUN_CODEX_VERSION=""
 _csv_field() { printf '%s' "${1:-}" | tr -d ',"\r\n' | cut -c1-80; }
 
 _log_run() {
-    local rc="${1:-}" now dur first=""
+    local rc="${1:-}" now dur first="" stamp
     now=$(date +%s 2>/dev/null) || now="$RUN_START"
     dur=$(( now - RUN_START ))
     if [ -f "$RUN_LOG" ] && [ -s "$RUN_LOG" ]; then
-        IFS= read -r first 2>/dev/null < "$RUN_LOG" || true
+        # 讀不到完整的一行（含表頭後面沒有換行）也當成舊檔，免得資料列接在表頭尾端。
+        IFS= read -r first 2>/dev/null < "$RUN_LOG" || first=""
         if [ "$first" != "$RUN_LOG_HEADER" ]; then
-            # 封存失敗就不寫這一筆：寧可少一列，也不要把不同欄位的列混進同一個檔。
-            mv "$RUN_LOG" "$ARTIFACT_DIR/runs.old-format.$(date +%Y%m%d_%H%M%S)_$$.csv" 2>/dev/null || return 0
+            stamp=$(date +%Y%m%d_%H%M%S 2>/dev/null) || stamp=0
+            # 搬不動而且舊檔還在，就不寫這一筆：寧可少一列，也不要把不同欄位的列混進同一個檔。
+            # 搬不動但檔案已經不在，是另一個程序剛封存完，照常往下寫。
+            mv "$RUN_LOG" "$ARTIFACT_DIR/runs.old-format.${stamp}_$$.csv" 2>/dev/null || [ ! -e "$RUN_LOG" ] || return 0
         fi
     fi
     # 重導的順序是刻意的：`2>/dev/null` 要寫在 `>>` 前面。反過來的話，runs.csv 開不了

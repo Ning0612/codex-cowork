@@ -282,7 +282,7 @@ _make_writable() {
 # 正向對照專用的空 root：與任何受測 workspace 都沒有包含關係。
 GATE_CONTROL_ROOT="$TMP_ROOT/gate_control_root"
 # 平台判斷與核心一致用 uname，**不要用 command -v cygpath 代替**——
-# POSIX 平台若剛好有同名工具，測試會組出 Windows 路徑而誤紅（codex 2026-09-12 指出）。
+# POSIX 平台若剛好有同名工具，測試會組出 Windows 路徑而誤紅（2026-09-12 審查指出）。
 case "$(uname -s 2>/dev/null || echo unknown)" in
     MINGW*|MSYS*|CYGWIN*|Windows_NT) TEST_IS_WINDOWS=1 ;;
     *) TEST_IS_WINDOWS=0 ;;
@@ -309,7 +309,7 @@ _native_join() {
 #  2. **非零 exit、拿不到直譯器、非預期輸出一律回 ERROR**，不併進 ALLOW。
 #     閘門是 fail-open 的（崩潰時靜默回空），把那些情況混進 ALLOW 會讓斷言偽綠。
 #  3. **優先用案例隔離的那一份閘門**，沒有才退回主 repo：其餘測試都跑在隔離目錄樹裡，
-#     只有這裡讀主 repo 會讓隔離性出現缺口（codex 2026-09-12 指出）。
+#     只有這裡讀主 repo 會讓隔離性出現缺口（2026-09-12 審查指出）。
 #  4. payload 用 python 組，不用 shell 拼 JSON：Windows 路徑的反斜線在 JSON 裡是跳脫字元，
 #     手拼會產生 invalid escape 被閘門的 except 吞掉（test_codex_path_gate_e2e.sh 踩過）。
 _gate_decision() {
@@ -459,7 +459,7 @@ _assert_gate_scope "review root" "$EXPORTED_ROOT" "$CASE_CWD" "$TMP_ROOT"
 # 這條鎖住的是核心 _probe_path_gate 裡 installer 路徑的 cygpath 轉換：
 # 少了它，原生 Windows Python 開不了 POSIX 路徑而 exit 2，probe 失敗被當成閘門未就緒
 # （2026-09-12 實測：轉換前 normal exit 0、noconv exit 2）。
-# 一般案例走的是有自動轉換的環境，測不到這件事（codex 2026-09-12 指出）。
+# 一般案例走的是有自動轉換的環境，測不到這件事（2026-09-12 審查指出）。
 #
 # CODEX_HOME 要一併轉成原生形式：關掉轉換之後它也不會被轉，
 # 而讀它的是原生 Python——那會變成測試 harness 自己的問題，不是核心的。
@@ -616,7 +616,8 @@ _assert_eq "中止：仍是 12 欄"               "$(awk -F, 'NF != 12' "$RUNS" 
 _new_case "$REVIEW_SRC" codex-cowork
 RUNS="$SKILL_ROOT/reviews/runs.csv"
 mkdir -p "$SKILL_ROOT/reviews"
-printf 'timestamp,mode,old_col\nold-row,review,x\n' > "$RUNS"
+OLD_HEADER='timestamp,mode,model,effort,lockdown,codex_version,payload_bytes,duration_s,outcome,exit_code,old_col,slot_id,artifact'
+printf '%s\nold-row,review,m,low,1,9.9.9,1,1,success,0,x,s,a.txt\n' "$OLD_HEADER" > "$RUNS"
 cp "$RUNS" "$CASE_DIR/runs.before"
 FAKE_CODEX_MODE=success _run "$CASE_SCRIPT" "p" "$FIXTURE"
 _assert_eq "舊格式：審查照常 exit 0"          "$RC" "0"
@@ -626,6 +627,34 @@ FAKE_CODEX_MODE=success _run "$CASE_SCRIPT" "p" "$FIXTURE"
 _assert_eq "舊格式：第二次接著寫同一份"        "$(wc -l < "$RUNS" | tr -d ' ')" "3"
 _assert_eq "舊格式：只封存一份"                "$(ls "$SKILL_ROOT/reviews" | grep -c '^runs\.old-format\.')" "1"
 if cmp -s "$CASE_DIR/runs.before" "$SKILL_ROOT"/reviews/runs.old-format.*.csv; then _ok "舊格式：封存內容與原檔相同"; else _bad "舊格式：封存內容與原檔相同" "內容不同或找不到封存檔"; fi
+
+# 表頭後面沒有換行：也封存，資料列不會接在表頭尾端
+_new_case "$REVIEW_SRC" codex-cowork
+RUNS="$SKILL_ROOT/reviews/runs.csv"
+mkdir -p "$SKILL_ROOT/reviews"
+printf '%s' "$RUNS_HEADER" > "$RUNS"
+FAKE_CODEX_MODE=success _run "$CASE_SCRIPT" "p" "$FIXTURE"
+_assert_eq "表頭沒有換行：資料列仍是獨立一列"   "$(wc -l < "$RUNS" | tr -d ' '),$(_run_field "$RUNS" 1 9)" "2,success"
+
+# 封存失敗（mv 回非零並往 stderr 寫字）：舊檔一個位元組都不變、不追加、不多印訊息、離開碼照舊
+_new_case "$REVIEW_SRC" codex-cowork
+RUNS="$SKILL_ROOT/reviews/runs.csv"
+mkdir -p "$SKILL_ROOT/reviews"
+printf '%s\nold-row\n' "$OLD_HEADER" > "$RUNS"
+cp "$RUNS" "$CASE_DIR/runs.before"
+printf '#!/bin/sh\necho FAKE-MV-ERROR >&2\nexit 1\n' > "$FAKE_BIN/mv"; chmod +x "$FAKE_BIN/mv"
+FAKE_CODEX_MODE=success _run "$CASE_SCRIPT" "p" "$FIXTURE"
+_assert_eq           "封存失敗：成功仍 exit 0"          "$RC" "0"
+_assert_not_contains "封存失敗：不多印錯誤訊息"          "$OUT" "FAKE-MV-ERROR"
+FAKE_CODEX_MODE=fail _run "$CASE_SCRIPT" "p" "$FIXTURE"
+_assert_eq           "封存失敗：失敗碼仍原樣傳遞"        "$RC" "7"
+if cmp -s "$CASE_DIR/runs.before" "$RUNS"; then _ok "封存失敗：舊檔不變"; else _bad "封存失敗：舊檔不變" "內容被改了"; fi
+
+# 另一個程序搶先封存（mv 回非零，但檔案已經不在）：這一筆照樣寫進新檔
+printf '#!/bin/sh\n/bin/rm -f "$1"\nexit 1\n' > "$FAKE_BIN/mv"
+FAKE_CODEX_MODE=success _run "$CASE_SCRIPT" "p" "$FIXTURE"
+rm -f "$FAKE_BIN/mv"
+_assert_eq           "別的程序先封存：這筆寫進新檔"       "$(sed -n 1p "$RUNS"),$(_run_field "$RUNS" 1 9)" "$RUNS_HEADER,success"
 
 # 紀錄寫不進去（runs.csv 是個目錄）時，審查照常完成、exit code 與輸出都不變
 _new_case "$REVIEW_SRC" codex-cowork
