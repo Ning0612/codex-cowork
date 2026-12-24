@@ -14,7 +14,7 @@
     驗得到項目在不在、有沒有被停用，驗不了 `trusted_hash` 是否仍相符。
   - 拋棄式 `CODEX_HOME`（e2e 測試的隔離目錄）建不了 trust，那裡才用
     `--dangerously-bypass-hook-trust`（`test_codex_path_gate_e2e.sh`）；正式路徑不得帶這個旗標。
-  - 程序細節與沿革：`../maintenance/environment.md`「怎麼讓閘門受信任」
+  - 程序細節：`../maintenance/environment.md`「怎麼讓閘門受信任」
 - **PreToolUse 的 deny envelope 與 PermissionRequest 不同，用錯會 fail-open**：
   PreToolUse 要 `{"hookSpecificOutput":{"hookEventName":"PreToolUse",
   "permissionDecision":"deny","permissionDecisionReason":"…"}}`；
@@ -25,7 +25,7 @@
   但 `view_image`（帶 `path`）與 `list_mcp_resources` 攔不到；已由
   `scripts/codex_path_gate.py` 的白名單處理，**那不是安全邊界**（Bash 通道不管、
   hook fail-open、閘門住在可寫目錄裡）。
-- payload 結構、四輪演進史、「防護措施本身會創造攻擊面」的教訓：
+- payload 結構、閘門為什麼是白名單：
   `../maintenance/environment.md`
 - 已驗證於：2026-09-04 Windows／2026-09-10 macOS，各為正負對照。
 
