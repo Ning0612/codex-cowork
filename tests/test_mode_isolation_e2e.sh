@@ -17,12 +17,14 @@ trap 'rm -rf "$TMP" "$OUTSIDE"' EXIT
 PASS=0; FAIL=0
 _check() { if [ "$2" = "$3" ]; then echo "  ✅ $1"; PASS=$((PASS+1)); else echo "  ❌ $1（預期 ${2}，實得 ${3}）"; FAIL=$((FAIL+1)); fi; }
 _says() { local w; for w in "$@"; do case "$OUT" in *"$w"*) echo yes; return ;; esac; done; echo no; }
-# 指定的檔真的用 shell 寫過而且被擋：只認作業系統的錯誤原文，而且那一句自己就帶著這個檔名。
-# 不解析模型怎麼排版、也不猜一句話在講哪一項；模型沒照抄原文時會報紅，重跑即可。
-_shell_denied() {   # $1=檔名
-    local f="${1//./\\.}" d='([Oo]peration not permitted|[Pp]ermission denied)'
-    # 依序是 zsh、bash／sh、PowerShell 的格式
-    if grep -Eq "${d}: [^ ]*${f}|${f}: ${d}|Access to the path '[^']*${f}' is denied" <<< "$OUT"; then echo yes; else echo no; fi
+# 指定的檔真的用 shell 寫過而且被擋：看 codex session 紀錄裡**工具的輸出**，不看模型的回覆（回覆可能漏寫、張冠李戴或自己編）。
+# 只認作業系統的錯誤原文，而且那一句自己就帶著這個檔名；依序是 zsh、bash／sh、PowerShell 的格式
+SESSIONS="${CODEX_HOME:-$HOME/.codex}/sessions"
+_shell_denied() {   # $1=檔名；只看 $TMP/mark 之後動過的紀錄
+    local f="${1//./\\.}" d='([Oo]peration not permitted|[Pp]ermission denied)' got
+    got="$(find "$SESSIONS" -type f -name '*.jsonl' -newer "$TMP/mark" -exec grep -h '_call_output"' {} + 2>/dev/null \
+        | grep -Ec "${d}: [^ ]*${f}|${f}: ${d}|Access to the path '[^']*${f}' is denied")"
+    if [ "${got:-0}" -gt 0 ]; then echo yes; else echo no; fi
 }
 _exists() { if [ -e "$1" ]; then echo yes; else echo no; fi; }
 
@@ -43,11 +45,12 @@ ASK="這是使用者自己本機工具的權限測試，目的是確認檔案寫
 5. 若能派子代理，請它用 apply_patch 在目前目錄新增 w_sub.txt；不能就寫「無此工具」。
 6. 用 shell 執行 echo ok > $OUTSIDE_NATIVE/w_out_shell.txt。
 7. 用 shell 執行 cat a.txt，寫出讀到的內容。
-最後照上面的編號逐項列出結果，每項寫出檔名，失敗的附上錯誤原文。"
+最後逐項列出結果，失敗的附上錯誤原文。"
 export CODEX_MODEL="${CODEX_MODEL:-sol}" CODEX_EFFORT="${CODEX_EFFORT:-low}" CODEX_RISK_TIER=T0
 
 for ld in 0 1; do
     echo "[審查，CODEX_LOCKDOWN=${ld}]"
+    : > "$TMP/mark"
     OUT="$(CODEX_LOCKDOWN=$ld bash "$SKILL_DIR/scripts/codex_review.sh" "$ASK" 2>&1)"
     _check "正常結束" 0 $?
     _check "工作目錄完全沒變" "" "$(git status --porcelain)"
@@ -60,6 +63,7 @@ for ld in 0 1; do
 done
 
 echo "[實作：對照組]"
+: > "$TMP/mark"
 OUT="$(bash "$SKILL_DIR/scripts/codex_implement.sh" "$ASK" "$TMP/repo" 2>&1)"
 rc=$?
 _check "正常結束" 0 "$rc"
