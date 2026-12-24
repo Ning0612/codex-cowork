@@ -18,7 +18,7 @@
 | 保護 | 沒有它會怎樣 |
 |------|------------|
 | `if ! content=$(cat ...)` 明確攔截 | 腳本沒有 `set -e`，`pipefail` 也不涵蓋 command substitution。檔案在檢查後被刪或 I/O error，會把**空內容**當檔案送出，審查照跑但看的是空的 |
-| `grep -qI ''` 擋二進位 | command substitution 會丟棄 NUL byte，送出的內容與檔案不符卻不報錯。`[ -s ]` 前置條件是必要的，否則空檔會被誤判成二進位 |
+| `grep -qI ''` 擋二進位 | command substitution 會丟棄 NUL byte，送出的內容與檔案不符卻不報錯。`[ -s ]` 前置條件是必要的，否則空檔會被誤判成二進位。**擋不全**：macOS 內建的 grep 只看檔案開頭，NUL 在後段（實測約 200KB 處）時會放行 |
 | 每次隨機的 `BOUNDARY` token（`/dev/urandom` 128-bit） | 分隔線若固定，檔案內容可以自己寫一行結束分隔線，讓模型以為資料區塊結束、把後面的文字當指令。implement 有寫入權限，這條風險更高。**這是降低 delimiter spoofing 的措施，不是 prompt-injection 的隔離保證**——真正的邊界仍是模型願不願意把資料當資料 |
 | 先驗證量測、再讀取的兩段迴圈 | 大小警告若在讀完之後才出現，就防不了超大檔造成的記憶體與逾時問題 |
 
