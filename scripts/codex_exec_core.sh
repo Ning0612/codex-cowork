@@ -638,8 +638,7 @@ STDERR_FILE="$ARTIFACT_DIR/.stderr_$$"
 #   - trap 註冊前就結束的呼叫（參數錯誤、probe 失敗）不會有紀錄——那些沒有真的呼叫 codex。
 #   - 寫不進去就算了，絕不影響 exit code 與輸出：這是統計用的紀錄，不是審查結果的一部分。
 #   - CODEX_SLOT_ID 是選填的標記，沒給就留空，不因此拒絕執行。
-# 舊版建立的檔案多一欄 risk_tier（在 slot_id 前面）：照它的欄位寫、那欄留空，不搬檔也不改表頭，
-# 所以新舊版本同時寫入也不會錯欄。
+# 舊版建立的檔案多一欄 risk_tier（在 slot_id 前面）：照它的欄位寫、那欄留空，不搬檔也不改表頭。
 RUN_LOG="$ARTIFACT_DIR/runs.csv"
 RUN_START=$(date +%s 2>/dev/null) || RUN_START=0
 RUN_OUTCOME="terminated"
