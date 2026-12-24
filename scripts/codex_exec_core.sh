@@ -379,7 +379,7 @@ _probe_path_gate
 
 # ---------- project dir 與 write-permission probe（僅 implement）----------
 # probe 的目的：10 秒內暴露不可寫，不要等 codex 跑滿 10 分鐘才發現。
-# 根因史：非 C: 磁碟孤兒 SID 反覆 4 輪（2026-07-12）。
+# 根因史：非 C: 磁碟的孤兒 SID（2026-07-12）。
 #
 # **這一段必須跑在 trap 註冊之前。** probe 失敗的既有契約是「exit 2 且完全不產生 artifact」，
 # 呼叫端據此區分「環境問題」與「codex 有產出但有問題」——前者 codex 還沒跑，
@@ -638,9 +638,9 @@ STDERR_FILE="$ARTIFACT_DIR/.stderr_$$"
 #   - trap 註冊前就結束的呼叫（參數錯誤、probe 失敗）不會有紀錄——那些沒有真的呼叫 codex。
 #   - 寫不進去就算了，絕不影響 exit code 與輸出：這是統計用的紀錄，不是審查結果的一部分。
 #   - CODEX_SLOT_ID 是選填的標記，沒給就留空，不因此拒絕執行。
-# 表頭與現行欄位不同的舊檔先改名封存再開新檔，否則新舊列的欄位會錯位。
+# 舊版建立的檔案多一欄 risk_tier（在 slot_id 前面）：照它的欄位寫、那欄留空，不搬檔也不改表頭，
+# 所以新舊版本同時寫入也不會錯欄。
 RUN_LOG="$ARTIFACT_DIR/runs.csv"
-RUN_LOG_HEADER='timestamp,mode,model,effort,lockdown,codex_version,payload_bytes,duration_s,outcome,exit_code,slot_id,artifact'
 RUN_START=$(date +%s 2>/dev/null) || RUN_START=0
 RUN_OUTCOME="terminated"
 RUN_CODEX_VERSION=""
@@ -648,31 +648,23 @@ RUN_CODEX_VERSION=""
 _csv_field() { printf '%s' "${1:-}" | tr -d ',"\r\n' | cut -c1-80; }
 
 _log_run() {
-    local rc="${1:-}" now dur first="" stamp
+    local rc="${1:-}" now dur header="" legacy=""
     now=$(date +%s 2>/dev/null) || now="$RUN_START"
     dur=$(( now - RUN_START ))
-    if [ -f "$RUN_LOG" ] && [ -s "$RUN_LOG" ]; then
-        # 讀不到完整的一行（含表頭後面沒有換行）也當成舊檔，免得資料列接在表頭尾端。
-        IFS= read -r first 2>/dev/null < "$RUN_LOG" || first=""
-        if [ "$first" != "$RUN_LOG_HEADER" ]; then
-            stamp=$(date +%Y%m%d_%H%M%S 2>/dev/null) || stamp=0
-            # 搬不動而且舊檔還在，就不寫這一筆：寧可少一列，也不要把不同欄位的列混進同一個檔。
-            # 搬不動但檔案已經不在，是另一個程序剛封存完，照常往下寫。
-            mv "$RUN_LOG" "$ARTIFACT_DIR/runs.old-format.${stamp}_$$.csv" 2>/dev/null || [ ! -e "$RUN_LOG" ] || return 0
-        fi
-    fi
+    [ ! -f "$RUN_LOG" ] || IFS= read -r header 2>/dev/null < "$RUN_LOG" || true
+    case "$header" in *,risk_tier,slot_id,*) legacy="," ;; esac
     # 重導的順序是刻意的：`2>/dev/null` 要寫在 `>>` 前面。反過來的話，runs.csv 開不了
     # （例如被建成目錄）時 shell 的錯誤訊息會在 stderr 被丟掉之前就印出來（bash 3.2 與 5 都實測過）。
     # 兩個 wrapper 同時對空檔初始化可能各寫一次表頭；那一列以 `timestamp,` 開頭，統計時濾掉即可，
     # 不為此加鎖。
     {
-        [ -s "$RUN_LOG" ] || printf '%s\n' "$RUN_LOG_HEADER"
-        printf '%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s\n' \
+        [ -s "$RUN_LOG" ] || printf 'timestamp,mode,model,effort,lockdown,codex_version,payload_bytes,duration_s,outcome,exit_code,slot_id,artifact\n'
+        printf '%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s%s,%s\n' \
             "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$MODE" \
             "$(_csv_field "${MODEL_RESOLVED:-config}")" "$(_csv_field "${CODEX_EFFORT:-config}")" \
             "$LOCKDOWN_VALUE" "$(_csv_field "$RUN_CODEX_VERSION")" "${PAYLOAD_BYTES:-}" \
             "$dur" "$RUN_OUTCOME" "$rc" \
-            "$(_csv_field "${CODEX_SLOT_ID:-}")" \
+            "$legacy" "$(_csv_field "${CODEX_SLOT_ID:-}")" \
             "$(basename "$ARTIFACT_FILE")"
     } 2>/dev/null >> "$RUN_LOG" || true
 }

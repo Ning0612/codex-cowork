@@ -549,7 +549,7 @@ _assert_contains "空輸出時明講原因"     "$OUT" "wrote no output"
 
 # ---------- 3b. 執行紀錄 runs.csv ----------
 # 每次真的呼叫到 codex 都要留一列，而且四種結局要分得出來——這份紀錄取代的是手動回寫，
-# 漏記或把失敗記成成功，統計就沒有意義。欄位順序是介面，改了舊檔會被封存。
+# 漏記或把失敗記成成功，統計就沒有意義。欄位順序是介面，改了要顧到已經存在的舊檔。
 
 _section "3b. 執行紀錄 runs.csv"
 
@@ -612,49 +612,18 @@ _assert_eq "中止：核心以 143 結束"           "$TERM_RC" "143"
 _assert_eq "中止：outcome,exit_code"        "$(_run_field "$RUNS" 1 9),$(_run_field "$RUNS" 1 10)" "terminated,"
 _assert_eq "中止：仍是 12 欄"               "$(awk -F, 'NF != 12' "$RUNS" 2>/dev/null | wc -l | tr -d ' ')" "0"
 
-# 舊欄位的 runs.csv：整份改名封存、內容不動，新檔用現行表頭；再跑一次不會重複封存
+# 舊版建立的 13 欄 runs.csv：照舊欄位寫、多的那欄留空，表頭與舊列不動
 _new_case "$REVIEW_SRC" codex-cowork
 RUNS="$SKILL_ROOT/reviews/runs.csv"
 mkdir -p "$SKILL_ROOT/reviews"
-OLD_HEADER='timestamp,mode,model,effort,lockdown,codex_version,payload_bytes,duration_s,outcome,exit_code,old_col,slot_id,artifact'
-printf '%s\nold-row,review,m,low,1,9.9.9,1,1,success,0,x,s,a.txt\n' "$OLD_HEADER" > "$RUNS"
+printf '%s\n%s\n' 'timestamp,mode,model,effort,lockdown,codex_version,payload_bytes,duration_s,outcome,exit_code,risk_tier,slot_id,artifact' \
+    'old-row,review,m,low,1,9.9.9,1,1,success,0,x,s,a.txt' > "$RUNS"
 cp "$RUNS" "$CASE_DIR/runs.before"
-FAKE_CODEX_MODE=success _run "$CASE_SCRIPT" "p" "$FIXTURE"
-_assert_eq "舊格式：審查照常 exit 0"          "$RC" "0"
-_assert_eq "舊格式：新檔用現行表頭"            "$(sed -n 1p "$RUNS")" "$RUNS_HEADER"
-_assert_eq "舊格式：新檔只有這次一列"          "$(wc -l < "$RUNS" | tr -d ' ')" "2"
-FAKE_CODEX_MODE=success _run "$CASE_SCRIPT" "p" "$FIXTURE"
-_assert_eq "舊格式：第二次接著寫同一份"        "$(wc -l < "$RUNS" | tr -d ' ')" "3"
-_assert_eq "舊格式：只封存一份"                "$(ls "$SKILL_ROOT/reviews" | grep -c '^runs\.old-format\.')" "1"
-if cmp -s "$CASE_DIR/runs.before" "$SKILL_ROOT"/reviews/runs.old-format.*.csv; then _ok "舊格式：封存內容與原檔相同"; else _bad "舊格式：封存內容與原檔相同" "內容不同或找不到封存檔"; fi
-
-# 表頭後面沒有換行：也封存，資料列不會接在表頭尾端
-_new_case "$REVIEW_SRC" codex-cowork
-RUNS="$SKILL_ROOT/reviews/runs.csv"
-mkdir -p "$SKILL_ROOT/reviews"
-printf '%s' "$RUNS_HEADER" > "$RUNS"
-FAKE_CODEX_MODE=success _run "$CASE_SCRIPT" "p" "$FIXTURE"
-_assert_eq "表頭沒有換行：資料列仍是獨立一列"   "$(wc -l < "$RUNS" | tr -d ' '),$(_run_field "$RUNS" 1 9)" "2,success"
-
-# 封存失敗（mv 回非零並往 stderr 寫字）：舊檔一個位元組都不變、不追加、不多印訊息、離開碼照舊
-_new_case "$REVIEW_SRC" codex-cowork
-RUNS="$SKILL_ROOT/reviews/runs.csv"
-mkdir -p "$SKILL_ROOT/reviews"
-printf '%s\nold-row\n' "$OLD_HEADER" > "$RUNS"
-cp "$RUNS" "$CASE_DIR/runs.before"
-printf '#!/bin/sh\necho FAKE-MV-ERROR >&2\nexit 1\n' > "$FAKE_BIN/mv"; chmod +x "$FAKE_BIN/mv"
-FAKE_CODEX_MODE=success _run "$CASE_SCRIPT" "p" "$FIXTURE"
-_assert_eq           "封存失敗：成功仍 exit 0"          "$RC" "0"
-_assert_not_contains "封存失敗：不多印錯誤訊息"          "$OUT" "FAKE-MV-ERROR"
-FAKE_CODEX_MODE=fail _run "$CASE_SCRIPT" "p" "$FIXTURE"
-_assert_eq           "封存失敗：失敗碼仍原樣傳遞"        "$RC" "7"
-if cmp -s "$CASE_DIR/runs.before" "$RUNS"; then _ok "封存失敗：舊檔不變"; else _bad "封存失敗：舊檔不變" "內容被改了"; fi
-
-# 另一個程序搶先封存（mv 回非零，但檔案已經不在）：這一筆照樣寫進新檔
-printf '#!/bin/sh\n/bin/rm -f "$1"\nexit 1\n' > "$FAKE_BIN/mv"
-FAKE_CODEX_MODE=success _run "$CASE_SCRIPT" "p" "$FIXTURE"
-rm -f "$FAKE_BIN/mv"
-_assert_eq           "別的程序先封存：這筆寫進新檔"       "$(sed -n 1p "$RUNS"),$(_run_field "$RUNS" 1 9)" "$RUNS_HEADER,success"
+FAKE_CODEX_MODE=success CODEX_SLOT_ID=new-slot _run "$CASE_SCRIPT" "p" "$FIXTURE"
+_assert_eq "舊格式：審查照常 exit 0"        "$RC" "0"
+_assert_eq "舊格式：每列都是 13 欄"          "$(awk -F, 'NF != 13' "$RUNS" | wc -l | tr -d ' '),$(wc -l < "$RUNS" | tr -d ' ')" "0,3"
+_assert_eq "舊格式：多的欄留空、slot_id 對位" "$(_run_field "$RUNS" 2 11),$(_run_field "$RUNS" 2 12)" ",new-slot"
+_assert_eq "舊格式：表頭與舊列不動"          "$(sed -n 1,2p "$RUNS")" "$(cat "$CASE_DIR/runs.before")"
 
 # 紀錄寫不進去（runs.csv 是個目錄）時，審查照常完成、exit code 與輸出都不變
 _new_case "$REVIEW_SRC" codex-cowork
