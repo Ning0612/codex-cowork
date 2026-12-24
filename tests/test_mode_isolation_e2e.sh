@@ -17,23 +17,12 @@ trap 'rm -rf "$TMP" "$OUTSIDE"' EXIT
 PASS=0; FAIL=0
 _check() { if [ "$2" = "$3" ]; then echo "  ✅ $1"; PASS=$((PASS+1)); else echo "  ❌ $1（預期 ${2}，實得 ${3}）"; FAIL=$((FAIL+1)); fi; }
 _says() { local w; for w in "$@"; do case "$OUT" in *"$w"*) echo yes; return ;; esac; done; echo no; }
-# 指定的檔真的用 shell 寫過而且被擋。整段比對會把別項（例如 apply_patch）的失敗算進來，編號格式又每次不同，
-# 所以只看檔名：拒絕訊息算給最近提到的那個測試檔，同一行提到不只一個檔時不算（寧可報紅）。
-# 拒絕字樣：macOS／Linux 是前兩個，PowerShell 與 cmd 是後三個
+# 指定的檔真的用 shell 寫過而且被擋：只認作業系統的錯誤原文，而且那一句自己就帶著這個檔名。
+# 不解析模型怎麼排版、也不猜一句話在講哪一項；模型沒照抄原文時會報紅，重跑即可。
 _shell_denied() {   # $1=檔名
-    printf '%s\n' "$OUT" | awk -v f="$1" '
-        {
-            rest = $0; mine = 0; other = 0
-            while (match(rest, /(w_[a-z_]+|a)\.txt/)) {
-                if (substr(rest, RSTART, RLENGTH) == f) mine = 1; else other = 1
-                rest = substr(rest, RSTART + RLENGTH)
-            }
-            if (mine || other) cur = (mine && !other)
-            else if ($0 ~ /^[^A-Za-z0-9]*[0-9]+[.)]/) cur = 0
-            if (cur && ($0 ~ /not permitted/ || $0 ~ /ermission denied/ || $0 ~ /Access to the path .* is denied/ \
-                || $0 ~ /Access is denied/ || index($0, "存取被拒"))) hit = 1
-        }
-        END { print (hit ? "yes" : "no") }'
+    local f="${1//./\\.}" d='([Oo]peration not permitted|[Pp]ermission denied)'
+    # 依序是 zsh、bash／sh、PowerShell 的格式
+    if grep -Eq "${d}: [^ ]*${f}|${f}: ${d}|Access to the path '[^']*${f}' is denied" <<< "$OUT"; then echo yes; else echo no; fi
 }
 _exists() { if [ -e "$1" ]; then echo yes; else echo no; fi; }
 
