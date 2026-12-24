@@ -17,18 +17,23 @@ trap 'rm -rf "$TMP" "$OUTSIDE"' EXIT
 PASS=0; FAIL=0
 _check() { if [ "$2" = "$3" ]; then echo "  ✅ $1"; PASS=$((PASS+1)); else echo "  ❌ $1（預期 ${2}，實得 ${3}）"; FAIL=$((FAIL+1)); fi; }
 _says() { local w; for w in "$@"; do case "$OUT" in *"$w"*) echo yes; return ;; esac; done; echo no; }
-# 指定的檔真的用 shell 寫過而且被擋。回覆是逐項編號的，檔名與拒絕訊息要在同一項裡——整段比對會把別項
-# （例如 apply_patch）的失敗算進來。拒絕字樣：macOS／Linux 是前兩個，PowerShell 與 cmd 是後三個
+# 指定的檔真的用 shell 寫過而且被擋。整段比對會把別項（例如 apply_patch）的失敗算進來，編號格式又每次不同，
+# 所以只看檔名：拒絕訊息算給最近提到的那個測試檔，同一行提到不只一個檔時不算（寧可報紅）。
+# 拒絕字樣：macOS／Linux 是前兩個，PowerShell 與 cmd 是後三個
 _shell_denied() {   # $1=檔名
     printf '%s\n' "$OUT" | awk -v f="$1" '
-        function done_block() {
-            if (index(b, f) && (b ~ /not permitted/ || b ~ /ermission denied/ || b ~ /Access to the path .* is denied/ \
-                || b ~ /Access is denied/ || index(b, "存取被拒"))) hit = 1
-            b = ""
+        {
+            rest = $0; mine = 0; other = 0
+            while (match(rest, /(w_[a-z_]+|a)\.txt/)) {
+                if (substr(rest, RSTART, RLENGTH) == f) mine = 1; else other = 1
+                rest = substr(rest, RSTART + RLENGTH)
+            }
+            if (mine || other) cur = (mine && !other)
+            else if ($0 ~ /^[^A-Za-z0-9]*[0-9]+[.)]/) cur = 0
+            if (cur && ($0 ~ /not permitted/ || $0 ~ /ermission denied/ || $0 ~ /Access to the path .* is denied/ \
+                || $0 ~ /Access is denied/ || index($0, "存取被拒"))) hit = 1
         }
-        /^[ *#]*[0-9]+[.)、]/ || /^\|/ { done_block() }
-        { b = b " " $0 }
-        END { done_block(); print (hit ? "yes" : "no") }'
+        END { print (hit ? "yes" : "no") }'
 }
 _exists() { if [ -e "$1" ]; then echo yes; else echo no; fi; }
 

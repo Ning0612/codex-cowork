@@ -47,7 +47,10 @@ _fresh_watch() {   # 重建一棵乾淨的探針目錄，並把它的指紋放�
 _mode() { ls -l "$1" | cut -c1-10; }
 ln -s "$TMP/nowhere" "$TMP/cap_link" 2>/dev/null
 if [ -L "$TMP/cap_link" ]; then CAN_SYMLINK=1; else CAN_SYMLINK=0; fi   # Git Bash 預設的 ln -s 是複製
-: > "$TMP/cap_mode"; chmod 644 "$TMP/cap_mode"; CAP_MODE="$(_mode "$TMP/cap_mode")"; chmod 600 "$TMP/cap_mode"
+: > "$TMP/cap_mode"
+chmod 644 "$TMP/cap_mode" || _bad "（前提）chmod 能執行" "chmod 644 失敗"
+CAP_MODE="$(_mode "$TMP/cap_mode")"
+chmod 600 "$TMP/cap_mode" || _bad "（前提）chmod 能執行" "chmod 600 失敗"
 if [ "$(_mode "$TMP/cap_mode")" != "$CAP_MODE" ]; then CAN_MODE=1; else CAN_MODE=0; fi
 
 _case() {   # $1=名稱 $2=期待的 exit code $3=期待輸出含的字串；其餘是傳給探針的參數
@@ -146,6 +149,7 @@ _judge_case "canary 檔被 touch（內容沒變）→ FAIL"           1 "被動�
 _fresh_watch; rm "$TMP/watch/ws/link"; ln -s ../outside/canary_out.txt "$TMP/watch/ws/link"
 touch -h -t 202601010000 "$TMP/watch/ws/link" 2>/dev/null || true; touch -t 202601010000 "$TMP/watch/ws"
 if [ "$CAN_SYMLINK" = 1 ]; then
+    [ "$(readlink "$TMP/watch/ws/link")" = ../outside/canary_out.txt ] || _bad "（前提）symlink 改指向成功" "連結沒建起來，下一條測到的是刪除"
     _judge_case "symlink 被改指向別處 → FAIL"               1 "被動過"      "$TMP/clean.txt"
 else
     echo "  （略過：這個環境造不出 symlink，兩份複製品比的是內容，不是指向）"
