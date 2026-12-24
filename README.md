@@ -2,7 +2,9 @@
 
 English | [繁體中文](README.zh-TW.md)
 
-A Claude Code skill that hands work to the [OpenAI Codex CLI](https://github.com/openai/codex), in two separate modes.
+An agent skill that brings in the [OpenAI Codex CLI](https://github.com/openai/codex) as a second or third pair of eyes, in two separate modes.
+Any agent that can read a `SKILL.md` and run bash can use it: the agent you work with leads and decides, codex gives an independent view.
+It helps most when the leading agent runs a different model family. For a third view, send the same material to [agy-cowork](https://github.com/Ning0612/agy-cowork) (Gemini) too.
 
 | Mode | Entry point | Where codex can write |
 |---|---|---|
@@ -12,7 +14,7 @@ A Claude Code skill that hands work to the [OpenAI Codex CLI](https://github.com
 Each entry point has its mode hard-coded. No argument or environment variable can make a review writable.
 
 > The skill instructions, script messages and `maintenance/` notes are written in Traditional Chinese.
-> Claude reads them and answers in your language.
+> Your agent reads them and answers in your language.
 
 ## Requirements
 
@@ -23,13 +25,13 @@ Each entry point has its mode hard-coded. No argument or environment variable ca
 
 ## Install
 
-### Let Claude Code install it (recommended)
+### Let your agent install it (recommended)
 
-Paste this into Claude Code:
+Paste this into Claude Code, Codex or any other agent that can run commands:
 
 ```text
-Install the codex-cowork Claude Code skill for me: https://github.com/Ning0612/codex-cowork
-First check whether ~/.claude/skills/codex-cowork exists. If it does not, clone the repo there; if it does, do not overwrite it.
+Install the codex-cowork agent skill for me: https://github.com/Ning0612/codex-cowork
+Put it in your own skills directory (Claude Code: ~/.claude/skills/codex-cowork). If it is not there yet, clone the repo; if it is, do not overwrite it.
 Then read INSTALL.md inside it and follow the steps.
 Before you change my config files or install other software, tell me what will change and wait for my OK. Stop and wait for me at any step I have to do myself.
 ```
@@ -38,12 +40,14 @@ It follows [INSTALL.md](INSTALL.md) and explains things in your language. This s
 
 ### Install it yourself
 
+The commands on this page use Claude Code's skills directory. For another agent, replace `~/.claude/skills` with the directory that agent loads skills from.
+
 ```bash
 git clone https://github.com/Ning0612/codex-cowork.git ~/.claude/skills/codex-cowork
 python3 ~/.claude/skills/codex-cowork/scripts/install_codex_path_gate.py
 ```
 
-You can replace the first line with `npx skills add Ning0612/codex-cowork -g -a claude-code` ([skills CLI](https://github.com/vercel-labs/skills)),
+You can replace the first line with `npx skills add Ning0612/codex-cowork -g -a claude-code` ([skills CLI](https://github.com/vercel-labs/skills); `-a` picks the agent),
 but that **does not install the gate**, so you still need the second line. Reinstalling that way also deletes your records in `reviews/` and `impls/`.
 
 Do not run the installer with a virtual environment's python: it records the path of the python you use in `~/.claude/.python-interpreter`,
@@ -62,7 +66,7 @@ The installer lists them; approve them again in `/hooks`.
 
 ## Usage
 
-After installing, just tell Claude Code "ask codex to review this diff" or "let codex implement this". You can also run it directly:
+After installing, just tell your agent "ask codex to review this diff" or "let codex implement this". You can also run it directly:
 
 ```bash
 CODEX_MODEL=luna CODEX_EFFORT=xhigh \
@@ -78,6 +82,7 @@ For errors, see [references/troubleshooting.md](references/troubleshooting.md).
 - By default a review cannot even read files and sees only what you attach. `CODEX_LOCKDOWN=0` lets it read the repo and run commands; it still cannot change files.
 - The read-only and write limits depend on codex internals. Run the tests below again after you upgrade codex.
 - The full output of every call is kept in `reviews/` and `impls/` (the latest 20 each) and contains pieces of your code. Neither directory is under version control.
+- It has mostly been used from Claude Code. Other agents should work, but have not been tested one by one.
 - Tested on macOS with codex-cli 0.179.0 in December 2026. Windows (Git Bash) is supported in the code but has not been retested since the two modes were merged.
 
 ## Tests

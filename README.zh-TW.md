@@ -2,7 +2,9 @@
 
 [English](README.md) | 繁體中文
 
-給 Claude Code 用的 skill：把工作交給 [OpenAI Codex CLI](https://github.com/openai/codex) 做，有兩個分開的模式。
+給 coding agent 用的 skill：請 [OpenAI Codex CLI](https://github.com/openai/codex) 當第二或第三視角的協作者，有兩個分開的模式。
+能讀 `SKILL.md`、能跑 bash 的 agent 都能用：你平常用的 agent 主導並做決定，codex 提供獨立的看法。
+主導的 agent 用的是別家模型時最有用；想要第三視角，把同一批材料也送給 [agy-cowork](https://github.com/Ning0612/agy-cowork)（Gemini）。
 
 | 模式 | 入口 | 能寫哪裡 |
 |---|---|---|
@@ -20,13 +22,13 @@
 
 ## 安裝
 
-### 讓 Claude Code 幫你裝（建議）
+### 讓 agent 幫你裝（建議）
 
-把這段話貼給 Claude Code：
+把這段話貼給 Claude Code、Codex 或其他能跑指令的 agent：
 
 ```text
-幫我安裝 codex-cowork 這個 Claude Code skill：https://github.com/Ning0612/codex-cowork
-先看 ~/.claude/skills/codex-cowork 在不在：不在就把 repo clone 到那裡，已經在就不要覆蓋。
+幫我安裝 codex-cowork 這個 agent skill：https://github.com/Ning0612/codex-cowork
+裝到你自己的 skill 目錄（Claude Code 是 ~/.claude/skills/codex-cowork）：還沒有就 clone 過去，已經在就不要覆蓋。
 然後讀裡面的 INSTALL.md，照步驟做。
 改我的設定檔或安裝其他軟體之前，先說明會改什麼，等我同意；要我親自做的步驟就停下來等我。
 ```
@@ -35,12 +37,14 @@
 
 ### 自己裝
 
+這一頁的指令都用 Claude Code 的 skill 目錄。用別的 agent 時，把 `~/.claude/skills` 換成它載入 skill 的目錄。
+
 ```bash
 git clone https://github.com/Ning0612/codex-cowork.git ~/.claude/skills/codex-cowork
 python3 ~/.claude/skills/codex-cowork/scripts/install_codex_path_gate.py
 ```
 
-第一行也可以換成 `npx skills add Ning0612/codex-cowork -g -a claude-code`（[skills CLI](https://github.com/vercel-labs/skills)），
+第一行也可以換成 `npx skills add Ning0612/codex-cowork -g -a claude-code`（[skills CLI](https://github.com/vercel-labs/skills)，`-a` 選 agent），
 但它**不會裝閘門**，第二行還是要跑；而且用它重裝會清掉 `reviews/`、`impls/` 裡的紀錄。
 
 不要用虛擬環境的 python 跑：安裝器會把這支的路徑記在 `~/.claude/.python-interpreter`，閘門之後固定用它
@@ -57,7 +61,7 @@ python3 ~/.claude/skills/codex-cowork/scripts/install_codex_path_gate.py
 
 ## 使用
 
-裝好後直接跟 Claude Code 說「請 codex 審這份 diff」或「交給 codex 寫」。也可以自己跑：
+裝好後直接跟你的 agent 說「請 codex 審這份 diff」或「交給 codex 寫」。也可以自己跑：
 
 ```bash
 CODEX_MODEL=luna CODEX_EFFORT=xhigh \
@@ -73,6 +77,7 @@ CODEX_MODEL=luna CODEX_EFFORT=xhigh \
 - 審查預設連讀檔工具都關掉，只看你附上的內容；`CODEX_LOCKDOWN=0` 才會讓它自己讀 repo、跑指令，仍然不能改檔。
 - 唯讀與寫入範圍靠 codex 的內部行為，codex 升版後請重跑下面的測試。
 - 每次呼叫的完整輸出留在 `reviews/`、`impls/`（各留最新 20 份），裡面有你的程式碼片段。兩個目錄都不進版控。
+- 主要從 Claude Code 使用；其他 agent 應該也能用，但還沒逐一測過。
 - 2026-12 在 macOS、codex-cli 0.179.0 測過。Windows（Git Bash）的處理都在，但合併成兩個模式之後還沒在 Windows 重測。
 
 ## 測試

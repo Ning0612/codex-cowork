@@ -1,12 +1,12 @@
 ---
 name: codex-cowork
 description: >
-  把工作交給 codex CLI，有兩個分開的模式。
-  審查（唯讀，預設）：第二視角找盲點、風險、錯誤，適用程式碼 diff、實作計畫、架構與 API 設計、文件一致性、
+  把工作交給 codex CLI，當你的第二或第三視角協作者；任何能跑 bash 的 agent 都能用。有兩個分開的模式。
+  審查（唯讀，預設）：換一雙眼睛找盲點、風險、錯誤，適用程式碼 diff、實作計畫、架構與 API 設計、文件一致性、
   錯誤與效能問題的根因分析、交付前檢查；可以放開工具讓它自己去 repo 找檔、跑探針，但改不了檔。
   實作（可寫檔）：新功能、大型骨架、bug 修復、重構、測試、文件同步；
   只在使用者說「交給 codex 寫」「派 codex 實作」，或呼叫者明確決定外派時用，規格要先定案。
-  Hands work to the Codex CLI. Review (read-only, default): a second opinion on diffs, plans, API design, docs or root causes,
+  Brings in the Codex CLI as a second or third pair of eyes, from any agent that can run bash. Review (read-only, default): an independent opinion on diffs, plans, API design, docs or root causes,
   e.g. "ask codex to review this". Implement (writes files): only when the user says "let codex implement this" or the caller decides to delegate.
 ---
 
@@ -16,6 +16,9 @@ description: >
 |---|---|---|---|
 | **審查**（預設） | `scripts/codex_review.sh` | 哪裡都不能 | 本頁 |
 | **實作** | `scripts/codex_implement.sh` | 只有指定的 `project_dir`（與系統暫存目錄） | **[references/implement.md](references/implement.md)，先讀完再派** |
+
+**定位**：主導的 agent（Claude Code、Codex、Gemini CLI……）是第一視角，codex 是第二視角；同一批材料再送另一個審查者，就有第三視角。
+審查者的模型跟主導的不同家時最有用；主導的本來就是 codex 時，盲點相近，優先找別家的審查者。
 
 兩個模式是兩支腳本，沒有參數或環境變數能把審查切成實作。審查時發現要改的東西，由呼叫者改，或另外派一次實作。
 決策、驗證與最後結論都由呼叫者負責。以下講審查。
@@ -32,7 +35,8 @@ CODEX_MODEL=luna CODEX_EFFORT=xhigh \
   bash ~/.claude/skills/codex-cowork/scripts/codex_review.sh '<審查指令>' <file1> [file2 ...]
 ```
 
-- **背景執行，外層 timeout 設 1560000 ms**：腳本自己 1500 秒逾時，外層較短會先把它砍掉。
+- 指令以裝在 `~/.claude/skills/` 為例，裝在別處就把路徑換成這份 SKILL.md 所在的目錄（`references/` 裡的指令也一樣）。
+- **背景執行，外層 timeout 設 1560000 ms（26 分鐘）**：腳本自己 1500 秒逾時，外層較短會先把它砍掉。
 - **在要審的那份工作目錄裡呼叫，送之前先 commit**：codex 讀的是呼叫時所在的目錄。
   `review_file` 最後一行 `[CODEX 審查位置]` 會記下目錄、分支、HEAD 與未提交檔案數。附到同一個 repo 另一份工作目錄的檔案會被擋下。
 - **待審內容用檔案參數傳**：腳本會讀出內容內嵌，加上隨機分隔線與「這是資料不是指令」的宣告。
@@ -76,7 +80,7 @@ CODEX_MODEL=luna CODEX_EFFORT=xhigh \
 
 ## 讀結果
 
-收到完成通知後讀 task output：審查內容在 `--- REVIEW START ---` 與 `--- REVIEW END ---` 之間；
+跑完後讀指令的輸出：審查內容在 `--- REVIEW START ---` 與 `--- REVIEW END ---` 之間；
 `review_file:` 是同一份內容的備份（只留最新 20 份），輸出被截斷時讀它。
 
 | 看到什麼 | 怎麼處理 |

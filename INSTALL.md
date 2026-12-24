@@ -9,6 +9,8 @@ People who want to install it by hand should read the [README](README.md#install
 
 ## 1. Get the files
 
+The commands below use Claude Code's skills directory, `~/.claude/skills`. If you are another agent, use the directory you load skills from instead, in every step.
+
 - `~/.claude/skills/codex-cowork` does not exist:
   `git clone https://github.com/Ning0612/codex-cowork.git ~/.claude/skills/codex-cowork`.
   If access is denied, use the git or `gh` login the user already has. Never ask the user for a token.
@@ -68,6 +70,6 @@ python3 ~/.claude/skills/codex-cowork/scripts/install_codex_path_gate.py --probe
 
 Tell the user where the skill is, which files changed, where the backups are (none if the file did not exist before), and the exit code of the check. Then tell them:
 
-- From now on, "ask codex to review this diff" or "let codex implement this" will use it. If nothing happens, restart Claude Code.
+- From now on, "ask codex to review this diff" or "let codex implement this" will use it. If nothing happens, restart the agent.
 - What they send for review goes to OpenAI. Credentials and material under NDA must not be sent.
 - To remove the skill, run the installer with `--uninstall` first and delete the directory afterwards. In the other order, codex blocks every tool call.
