@@ -93,7 +93,7 @@ For errors, see [references/troubleshooting.md](references/troubleshooting.md).
 - By default a review cannot even read files. It sees what you attach, plus the `AGENTS.md` files codex loads by itself. `CODEX_LOCKDOWN=0` lets it read the repo and run commands; it still cannot change files.
 - **With `CODEX_LOCKDOWN=0`, and always in implement mode, codex can read files outside the project.** Its shell commands can open any file your account can read,
   and what it reads goes to the model provider. If that is a problem, stay with the default review, or run it from an account or container that holds nothing sensitive.
-- The read-only and write limits depend on codex internals. Run the tests below again after you upgrade codex.
+- The read-only and write limits depend on codex internals. After you upgrade codex, run the last two commands under [Tests](#tests) again. They use your codex quota.
 - The full output of every call is kept in `reviews/` and `impls/` (the latest 20 each) and contains pieces of your code. Neither directory is under version control.
 - It has mostly been used from Claude Code. Other agents should work, but have not been tested one by one.
 - Tested in December 2026 with codex-cli 0.180.0 on macOS, on Windows 11 with Git Bash, and on Ubuntu 24.04 under WSL2.
@@ -105,6 +105,7 @@ For errors, see [references/troubleshooting.md](references/troubleshooting.md).
 bash tests/run_offline.sh                  # everything that needs no login: costs nothing, does not touch your settings
                                            # (cases a platform cannot set up, such as symlinks in Git Bash, are skipped and say so)
 bash tests/test_mode_isolation_e2e.sh      # calls the real codex: a review cannot write, implement writes only inside the project
+bash scripts/codex_lockdown_probe.sh       # calls the real codex: a default review cannot read files, write or run commands
 ```
 
 GitHub Actions runs `run_offline.sh` on Linux, macOS and Windows for every push to `main` and every pull request.

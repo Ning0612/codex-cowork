@@ -67,8 +67,8 @@ python3 ~/.claude/skills/codex-cowork/scripts/install_codex_path_gate.py --probe
 
 ### Optional: check lockdown on this codex version
 
-Reviews run with codex's tools turned off ("lockdown"), which depends on codex internals. If codex is a different version from the one last tested,
-every review prints a warning ending in 「升版後請重跑實測」. To clear it, ask the user first (it calls codex twice, takes 1 to 3 minutes and uses their quota), then run:
+Reviews run with codex's tools turned off ("lockdown"), which depends on codex internals. Until this machine has passed the check for its codex version,
+every review prints a warning that includes 「升版後請重跑實測」. This can wait until that warning shows up. To run the check, ask the user first (it calls codex twice, takes 1 to 3 minutes and uses their quota), then run:
 
 ```bash
 bash ~/.claude/skills/codex-cowork/scripts/codex_lockdown_probe.sh
@@ -82,5 +82,5 @@ Tell the user where the skill is, which files changed, where the backups are (no
 
 - From now on, "ask codex to review this diff" or "let codex implement this" will use it. If nothing happens, restart the agent.
 - With `CODEX_LOCKDOWN=0` or in implement mode, codex's shell commands can read files outside the project.
-- What they send for review, and what codex reads, goes to OpenAI. Credentials and material under NDA must not be sent.
+- What they send for review, and what codex reads, goes to the model provider set in codex (OpenAI by default). Credentials and material under NDA must not be sent.
 - To remove the skill, run the installer with `--uninstall` first and delete the directory afterwards. In the other order, codex blocks every tool call.

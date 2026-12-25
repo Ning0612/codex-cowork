@@ -68,7 +68,8 @@ CODEX_MODEL=luna CODEX_EFFORT=xhigh \
 
 ## lockdown
 
-審查預設開啟：codex 只能讀 prompt 內嵌的內容並回答，不能跑指令、讀 repo 或上網。
+審查預設開啟：codex 只能讀 prompt 內嵌的內容並回答，不能跑指令、讀 repo 或上網
+（例外：它啟動時會自己載入 `~/.codex` 與工作目錄往上的 `AGENTS.md`）。
 `CODEX_LOCKDOWN=0` 才會放開，讓它自己去 repo 找檔、看 diff 以外的程式、跑指令實測；放開之後仍然不能寫檔，也用不到 MCP 與 plugin，
 但 **shell 指令讀得到專案以外的檔案**，讀到的內容會送到模型供應商；路徑閘門只管內建的檔案工具，擋不到 shell。
 沒放開時它看不到沒附上的東西，結論只對附上的內容成立。

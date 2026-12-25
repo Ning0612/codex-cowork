@@ -146,8 +146,7 @@ esac
 # **擋不到的兩件事**（2026-09-24 審查指出，屬 codex 啟動流程本身）：codex 仍會載入它自己的
 # 指引檔（~/.codex 與工作目錄往上的 AGENTS.md）；內嵌內容仍會送到設定的模型供應商。
 LOCKDOWN_ARGS=()
-# 2026-12-26 v0.180.0（macOS）用 codex_lockdown_probe.sh 重測 PASS：讀、寫、執行都被擋。
-LOCKDOWN_TESTED_VERSION="0.180.0"
+LOCKDOWN_TESTED_VERSION="0.163.0"
 # 沒設才套模式預設；設了但是空字串多半是呼叫端展開失敗，要報錯而不是默默當成某個值
 if [ "${CODEX_LOCKDOWN+set}" = "set" ]; then
     LOCKDOWN_VALUE="$CODEX_LOCKDOWN"

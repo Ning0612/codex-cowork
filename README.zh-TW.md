@@ -88,7 +88,7 @@ CODEX_MODEL=luna CODEX_EFFORT=xhigh \
 - 審查預設連讀檔工具都關掉，只看你附上的內容，以及 codex 自己會載入的 `AGENTS.md`；`CODEX_LOCKDOWN=0` 才會讓它自己讀 repo、跑指令，仍然不能改檔。
 - **設了 `CODEX_LOCKDOWN=0`，或用實作模式時，codex 讀得到專案以外的檔案。** 它的 shell 指令能開你的帳號讀得到的任何檔案，
   讀到的內容會送到模型供應商。介意的話就用預設的審查，或在沒有敏感檔案的帳號、容器裡跑。
-- 唯讀與寫入範圍靠 codex 的內部行為，codex 升版後請重跑下面的測試。
+- 唯讀與寫入範圍靠 codex 的內部行為，codex 升版後請重跑[測試](#測試)的後兩條指令，會花 codex 額度。
 - 每次呼叫的完整輸出留在 `reviews/`、`impls/`（各留最新 20 份），裡面有你的程式碼片段。兩個目錄都不進版控。
 - 主要從 Claude Code 使用；其他 agent 應該也能用，但還沒逐一測過。
 - 2026-12 用 codex-cli 0.180.0 在 macOS、Windows 11 的 Git Bash、WSL2 的 Ubuntu 24.04 測過，其他 Linux 發行版沒試過。
@@ -99,6 +99,7 @@ CODEX_MODEL=luna CODEX_EFFORT=xhigh \
 bash tests/run_offline.sh                  # 不用登入的全部跑完：不花額度、不碰你的設定
                                            # （平台造不出條件的案例會講明略過，例如 Git Bash 的 symlink）
 bash tests/test_mode_isolation_e2e.sh      # 真的呼叫 codex：審查寫不了檔、實作只寫得進專案
+bash scripts/codex_lockdown_probe.sh       # 真的呼叫 codex：預設的審查讀不了檔、寫不了檔、跑不了指令
 ```
 
 每次 push 到 `main` 和每個 pull request，GitHub Actions 都會在 Linux、macOS、Windows 跑 `run_offline.sh`。
