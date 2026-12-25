@@ -27,7 +27,7 @@
 ## 還缺的證據
 
 - 新模型在實作側的實戰結果還少；驗收失敗就回退 `sol×medium`。
-- 這裡沒有收價格。第三方指數的粗略比較見 agy-cowork skill 的 `maintenance/benchmarks.md`（有裝才有）。
+- 這裡沒有收價格與第三方評分。
 
 ## 寫 SKILL.md 時的坑
 

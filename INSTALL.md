@@ -13,7 +13,6 @@ The commands below use Claude Code's skills directory, `~/.claude/skills`. If yo
 
 - `~/.claude/skills/codex-cowork` does not exist:
   `git clone https://github.com/Ning0612/codex-cowork.git ~/.claude/skills/codex-cowork`.
-  If access is denied, use the git or `gh` login the user already has. Never ask the user for a token.
 - It already exists: do not overwrite or delete it. If you cloned it just now, go on. If `git remote get-url origin` there
   points to this repo and `git status --short` prints nothing, ask the user, run `git pull --ff-only` (being up to date already is fine) and go on. Otherwise stop and tell the user what you found.
 
@@ -32,7 +31,7 @@ All of these must hold. On Windows, run everything in Git Bash; if there is no `
 
 Tell the user what is about to change, and run this only after they agree:
 
-- A hook is added to `~/.codex/hooks.json` (or the one under `CODEX_HOME` if that is set). It stops codex's built-in tools from reading files outside the project.
+- A hook is added to `~/.codex/hooks.json` (or the one under `CODEX_HOME` if that is set). It keeps codex's built-in file tools from opening files outside the project. It does not cover shell commands.
   Existing hooks are kept. If the file already exists it is backed up first, and the backup path is printed.
 - The path of this python is recorded in `~/.claude/.python-interpreter` (a working record that already exists is left alone).
 - Later, the check in step 5 stores a fingerprint of the gate in `~/.claude/.gate-trust-seen`, to notice a gate that was changed but not approved again.
@@ -66,10 +65,22 @@ python3 ~/.claude/skills/codex-cowork/scripts/install_codex_path_gate.py --probe
 | 3 | Not ready, most likely not approved. Go back to step 4. If `/hooks` already shows it as Active, ask the **USER** to run the same script with `--confirm-trust` |
 | Anything else | Stop, report the output, and see [references/troubleshooting.md](references/troubleshooting.md) |
 
+### Optional: check lockdown on this codex version
+
+Reviews run with codex's tools turned off ("lockdown"), which depends on codex internals. If codex is a different version from the one last tested,
+every review prints a warning ending in 「升版後請重跑實測」. To clear it, ask the user first (it calls codex twice, takes 1 to 3 minutes and uses their quota), then run:
+
+```bash
+bash ~/.claude/skills/codex-cowork/scripts/codex_lockdown_probe.sh
+```
+
+Exit code 0: it holds, and the warning goes away. 1: lockdown does not hold on this version; tell the user not to rely on it. 2: no verdict; report the output.
+
 ## 6. Report
 
 Tell the user where the skill is, which files changed, where the backups are (none if the file did not exist before), and the exit code of the check. Then tell them:
 
 - From now on, "ask codex to review this diff" or "let codex implement this" will use it. If nothing happens, restart the agent.
-- What they send for review goes to OpenAI. Credentials and material under NDA must not be sent.
+- With `CODEX_LOCKDOWN=0` or in implement mode, codex's shell commands can read files outside the project.
+- What they send for review, and what codex reads, goes to OpenAI. Credentials and material under NDA must not be sent.
 - To remove the skill, run the installer with `--uninstall` first and delete the directory afterwards. In the other order, codex blocks every tool call.

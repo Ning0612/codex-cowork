@@ -7,7 +7,7 @@
 
 在 `PreToolUse` 陣列加入一個 `matcher: ".*"` 的項目，指向 `codex_path_gate.py`，
 並帶 `owner: "claude-codex-path-gate"` 供本腳本識別與移除。
-**既有的 hook（safety_guard、herdr 等）原樣保留**——本腳本只增刪自己那一項。
+**既有的 hook 原樣保留**——本腳本只增刪自己那一項。
 
 matcher 用 `.*` 而非列舉工具名是刻意的：列舉的話下一個新增的路徑型工具預設就是漏的，
 `view_image` 正是這樣漏掉的（見 codex_path_gate.py 的檔頭）。
@@ -23,8 +23,8 @@ matcher 用 `.*` 而非列舉工具名是刻意的：列舉的話下一個新增
 `hook: PreToolUse Blocked`。那個旗標已從 codex_exec_core.sh 移除，
 連同為了圈住它作用範圍而做的一整套隔離 CODEX_HOME。
 
-同一個實測還顯示：**在加上該旗標之前，既有的 safety_guard 破壞性指令攔截同樣沒有生效**
-（`git reset --hard` 實際執行成功）。所以這個旗標不只讓本閘門生效，也修復了那道既有防護。
+同一個實測還顯示：**使用者自己裝的其他 hook 沒核可時同樣不會執行**
+（一支攔截破壞性指令的 hook 沒有生效，`git reset --hard` 實際執行成功）。核可時要連自己的 hook 一起看。
 """
 
 from __future__ import annotations   # 舊版 python 也要跑得到下面「需要 3.11」的提示
@@ -147,8 +147,8 @@ def hook_entry() -> dict:
 
     **command 不加引號。** codex 不對它做 shell 解析，引號會連同路徑一起被當成
     執行檔名，行程根本起不來，而 codex 只顯示 `hook: PreToolUse Failed` 然後放行
-    ——閘門看起來裝好了卻從未執行（2026-09-13 端到端實測；同檔的 safety_guard
-    用的也是無引號形式，那支確實會動）。
+    ——閘門看起來裝好了卻從未執行（2026-09-13 端到端實測；同一份
+    hooks.json 裡用無引號形式的另一支 hook 確實會動）。
     """
     py, gate = _no_space(interpreter()), _no_space(gate_path())
     for label, value in (("python 直譯器", py), ("閘門腳本", gate)):

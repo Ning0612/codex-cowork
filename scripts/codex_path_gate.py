@@ -5,8 +5,8 @@
 
 **不是安全邊界。** 它降低「意外或被誘導的越界讀取」，僅此而已。三個理由：
 
-1. **Bash 通道完全不管。** 一般讀檔走 `tool_name="Bash"`，由 `~/.codex/hooks.json`
-   既有的 `^Bash$` safety_guard 負責。而靠解析命令字串攔截讀取路徑本來就不是邊界——
+1. **Bash 通道完全不管。** 一般讀檔走 `tool_name="Bash"`，本 skill 沒有附任何檢查 shell
+   指令的 hook。靠解析命令字串攔截讀取路徑本來就不是邊界——
    2026-09-10 實測，模型被擋後會積極換路，單一任務內試了 7 種（`sed`／`awk`／`cat`／
    `node -e fs.readFileSync`…）。想讀外部檔案的模型隨時能繞過本檔。
 2. **codex 的 PreToolUse hook 是 fail-open 的。** hook 崩潰、逾時、輸出格式不對，

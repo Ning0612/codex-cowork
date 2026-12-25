@@ -91,7 +91,7 @@ def gate_tests(ws, outside, inside_file, outside_file):
 
     print("\n[2. 白名單之外一律放行（誠實的 fail-open）]")
     for tool, ti, label in [
-        ("Bash", {"command": "cat %s" % outside_file}, "Bash 交給 safety_guard"),
+        ("Bash", {"command": "cat %s" % outside_file}, "Bash 不歸這道閘門管"),
         ("write_file", {"path": outside_file, "content": "x"}, "未登錄的寫入工具"),
         ("edit_file", {"path": "a.py", "old_str": "/api/v1/query"}, "未登錄的編輯工具"),
         ("unknown_tool", {"q": outside_file}, "未知工具"),

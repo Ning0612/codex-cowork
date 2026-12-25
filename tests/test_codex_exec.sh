@@ -364,8 +364,8 @@ _assert_argv_lacks   "review 絕不出現 workspace-write"      "$ARGV" "workspa
 _assert_argv_lacks   "review 絕不傳 -C"                     "$ARGV" "-C"
 _assert_argv_has     "review 用 - 讓 codex 從 stdin 讀"     "$ARGV" "-"
 _assert_argv_has     "review 傳 --skip-git-repo-check"      "$ARGV" "--skip-git-repo-check"
-# hook trust：未受 trust 的 hook 在 codex exec 下被靜默略過，路徑閘門與既有的
-# safety_guard 都不會生效。這條斷言釘住那個旗標，避免日後被當成多餘而拿掉。
+# hook trust：未受 trust 的 hook 在 codex exec 下被靜默略過，路徑閘門與使用者
+# 自己的 hook 都不會生效。這條斷言釘住那個旗標，避免日後被當成多餘而拿掉。
 # 2026-09-14 起**不傳**這個旗標：codex 的 persisted trust 可以建立，
 # 由使用者在 codex 裡逐一核可。傳了的話等於連未受信任的 hook 也一起執行。
 _assert_argv_lacks   "review 不傳 --dangerously-bypass-hook-trust" "$ARGV" "--dangerously-bypass-hook-trust"
@@ -1168,7 +1168,7 @@ _assert_argv_has     "MCP 清單在 --disable plugins 下列出"    "$MCP_ARGV" 
 _assert_argv_has     "MCP 清單也關 code_mode_host"            "$MCP_ARGV" "code_mode_host"
 _assert_argv_lacks   "lockdown 不覆寫 plugin 的 MCP server"   "$ARGV" "mcp_servers.plugin_srv.enabled=false"
 _assert_contains     "lockdown 有標示在輸出"                  "$OUT" "[CODEX] lockdown"
-_assert_contains     "版本不是實測版時警告"                   "$OUT" "只在 v0.163.0 實測過"
+_assert_contains     "版本不是實測版時警告"                   "$OUT" "只在 v0.180.0 實測過"
 _assert_contains     "警告指出重測用的腳本"                   "$OUT" "codex_lockdown_probe.sh"
 
 # 本機探針通過的紀錄檔（第一行是版本號）：與目前版本相同就不警告；不同或內容不像版本號照樣警告
@@ -1184,10 +1184,10 @@ CODEX_LOCKDOWN=1 _run "$CASE_SCRIPT" "lockdown prompt" "$FIXTURE"
 _assert_not_contains "探針紀錄是 CRLF 換行：版本照樣認得，不警告" "$OUT" "實測過"
 printf '1.2.3\n' > "$CASE_PROBE_STATE"
 CODEX_LOCKDOWN=1 _run "$CASE_SCRIPT" "lockdown prompt" "$FIXTURE"
-_assert_contains     "探針紀錄是別的版本：警告並列出兩個版本" "$OUT" "只在 v0.163.0、v1.2.3 實測過"
+_assert_contains     "探針紀錄是別的版本：警告並列出兩個版本" "$OUT" "只在 v0.180.0、v1.2.3 實測過"
 printf '9.9.9; rm -rf /\n' > "$CASE_PROBE_STATE"
 CODEX_LOCKDOWN=1 _run "$CASE_SCRIPT" "lockdown prompt" "$FIXTURE"
-_assert_contains     "探針紀錄不像版本號：當作沒有，照樣警告" "$OUT" "只在 v0.163.0 實測過"
+_assert_contains     "探針紀錄不像版本號：當作沒有，照樣警告" "$OUT" "只在 v0.180.0 實測過"
 _assert_not_contains "探針紀錄的內容不會被印出來"             "$OUT" "rm -rf"
 CASE_PROBE_STATE=""
 
